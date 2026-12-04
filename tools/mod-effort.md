@@ -21,7 +21,18 @@ MODS EFFORT = QUALITY (the level of the top AI-mod YouTubers, Roch Dev and Andre
 5. Final reply: what you made, how to get each thing in survival, controls in short lines, and anything from canon still missing.
 
 ## max
-MODS EFFORT = MAX. Everything in QUALITY, plus:
-- Research deeper: several sources per subject, multiple versions (armored/unarmored, movie vs comic), fan-favourite moments and memes the player will expect. Subagents may research in parallel.
-- Scope like a big standalone mod: extra bosses and rematches, NPCs, structures/biomes or a dimension, loot, a guide book or GUI, achievements, boss-vs-boss fights where the source has rivals.
-- After everything works, run a "wow pass": list the 3 moments that would make a viewer say "no way" and build them. Then a polish pass: Studio renders of every model, sound for every action, no leftover VFX, lag check (node tools/mc.mjs game lag).
+MODS EFFORT = MAX. Everything in QUALITY, plus all of this, BY YOURSELF: the player should never have to say "research it", "make the variants", "make it real 3D" or "make a plan".
+1. PARALLEL RESEARCH FIRST. In ONE message launch 4-6 research subagents at once (Agent tool), one question each, each writing its notes to run/moddeus/research/<ModId>/<topic>.md. For "Iron Man inspired by the new game" that is:
+   - WHO/WHAT: who the subject is: lore, personality, famous moments and quotes, memes, rivals and villains.
+   - THE SOURCE: the exact thing the player named (the new game/movie/show): official reveal and trailers (yt-dlp, then ffmpeg frames: fps=1/3 contact sheets + full-res key frames; if those tools are missing, official stills and key art), what is new or different in it.
+   - VARIANTS: every version fans know (Iron Man: the game's suit, Model Prime, Mark 85 nanotech, Mark 42, Hulkbuster, Silver Centurion, Stealth, War Machine...), each with its look, colors and signature power.
+   - ANIMATIONS: how things move in the source: suit-up/equip (plates flying in, robot arms bolting on, nanites spreading), flight and hover poses, landings, transformations, signature attacks.
+   - MODELS: existing fan 3D models, Minecraft mods and resource packs of it (Blockbench, Sketchfab, CurseForge, Modrinth, Planet Minecraft): blocky-style ideas, proportions, licenses.
+   - POWERS & MECHANICS: every power, weapon and gadget with its canon rules; the best existing mods of the theme, to beat them.
+   While they run, look at the frames and key art yourself (Read the images). Then merge everything into run/moddeus/research/<ModId>.md.
+2. PLAN in that file before any code: research summary, full roster, a part-by-part design list for every model and variant (from the frames), every animation, the wow moments, build order. Tell the player the plan in a few lines, then build all of it.
+3. Every variant fans know gets its OWN custom 3D model: its own silhouette, colors and signature power. Characters, suits and transformations are sculpted multi-layer 3D that changes the body's SHAPE (bulky chest, shoulder plates, thruster boots, a helmet bigger than the head), never vanilla-shaped armor with a new texture and a few cubes on it. Suits: mc worn --suit (the suit IS the body, the vanilla body disappears; GEAR.md "Suits") or your own renderer.
+4. Things that equip or transform in the source do it LIKE THE SOURCE, never like vanilla armor: suits assemble on the body over a second or two (plates fly in, robot arms bolt them on, nanites spread from the chest), transformations play their own animation and sound.
+5. A capability Moddeus lacks is never a reason to do less: build it (new class, Fabric render callback, events, reflection) and keep going.
+6. Scope like a big standalone mod: extra bosses and rematches, NPCs, structures/biomes or a dimension, loot, a guide book or GUI, achievements, boss-vs-boss fights where the source has rivals.
+7. After everything works, a "wow pass": list the 3 moments that would make a viewer say "no way" and build them. Then a polish pass: Studio renders of every model next to its reference frames (anything that reads as "a player wearing armor" gets rebuilt), sound for every action, no leftover VFX, lag check (node tools/mc.mjs game lag).

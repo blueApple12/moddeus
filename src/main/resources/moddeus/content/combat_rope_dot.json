@@ -1,0 +1,11 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "billboard",
+   "texture": "combat_bead",
+   "size": 0.18,
+   "duration": 3
+  }
+ ]
+}

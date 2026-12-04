@@ -14,3 +14,4 @@ __pycache__/
 .claude/settings.local.json
 # throwaway classes written by "mc game eval"
 src/main/java/dev/moddeus/eval/
+run-bg/

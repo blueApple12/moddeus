@@ -182,6 +182,11 @@ public final class Gens {
 		Mod old = mods().get(id);
 		Mod m = new Mod(id);
 		m.gen = old == null ? 1 : old.gen + 1;
+		// a failed earlier load can leave half a generation defined: skip numbers whose classes already exist (else "duplicate class definition")
+		String probe = orig.keySet().iterator().next();
+		for (int g = 0; g < 500; g++) {
+			try { Class.forName(genName(probe, m.gen).replace('/', '.'), false, Gens.class.getClassLoader()); m.gen++; } catch (Throwable notThere) { break; }
+		}
 		if (old != null) { m.guardKeys = old.guardKeys; m.on = old.on; }
 		for (String n : orig.keySet()) m.names.put(n, genName(n, m.gen));
 		SimpleRemapper remap = new SimpleRemapper(m.names);
@@ -189,11 +194,29 @@ public final class Gens {
 		List<String> order = new ArrayList<>();
 		Set<String> seen = new HashSet<>();
 		for (String n : orig.keySet()) topo(n, supers, seen, order);
-		for (String n : order) {
-			byte[] b = transform(orig.get(n), remap);
-			String pkg = n.substring(0, n.lastIndexOf('/')).replace('/', '.');
-			m.classes.add(lookup(pkg).defineClass(b));
+		// retry in passes: a class whose supertype is not defined yet waits for the next pass (startup once aborted the whole
+		// Superpowers mod with NoClassDefFoundError SuperpowersVillainKit__g1$Fight)
+		List<String> todo = new ArrayList<>(order);
+		Throwable lastErr = null;
+		for (int pass = 0; pass < 64 && !todo.isEmpty(); pass++) {
+			List<String> later = new ArrayList<>();
+			for (String n : todo) {
+				byte[] b = transform(orig.get(n), remap);
+				String pkg = n.substring(0, n.lastIndexOf('/')).replace('/', '.');
+				try { m.classes.add(lookup(pkg).defineClass(b)); }
+				catch (NoClassDefFoundError ncd) {
+					// the JVM can register the class before an error inside its definition: then it is there, keep it
+					Class<?> got = null;
+					try { got = Class.forName(m.names.get(n).replace('/', '.'), false, Gens.class.getClassLoader()); } catch (Throwable notThere) {}
+					if (got != null) { m.classes.add(got); Moddeus.LOG.warn("Gens {}: {} defined despite {}", id, n, ncd.toString()); }
+					else { later.add(n); lastErr = ncd; Moddeus.LOG.warn("Gens {}: {} waits: {}", id, n, ncd.toString()); }
+				}
+			}
+			if (later.size() == todo.size()) break;
+			if (!later.isEmpty()) Moddeus.LOG.warn("Gens {}: {} classes waited for a supertype (pass {}): {}", id, later.size(), pass + 1, later.get(0));
+			todo = later;
 		}
+		if (!todo.isEmpty()) throw new IllegalStateException("Gens " + id + ": could not define " + todo.size() + " classes, e.g. " + todo.get(0), lastErr);
 		long defined = System.nanoTime();
 		Runnable switchOver = () -> activate(m, old, t0, defined);
 		var sp = Minecraft.getInstance().getSingleplayerServer();

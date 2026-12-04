@@ -52,6 +52,7 @@
 //   node tools/mc.mjs remove-sound <name> [...]
 //   node tools/mc.mjs list | apply
 //   node tools/mc.mjs game context|cmd|blocks|shot|say|log|eval ...   (see and act in the live world; tools/game.mjs)
+//   node tools/mc.mjs bg start|stop|status   hidden background game for checks when no game runs (agents never open a window; tools/bg.mjs)
 //   node tools/mc.mjs test [game cmd blocks eval shot bridge permission mode]   (self-test, each check <=10s; tools/test.mjs)
 //
 // SAMPLES (presets): starting points to READ, never a mod's finished look or behaviour. Each use prints
@@ -814,6 +815,7 @@ switch (cmd) {
   case 'remove-sound': pos.forEach(n => removeSound(checkId(n))); await apply(); break;
   case 'apply': await apply(); break;
   case 'game': await (await import('./game.mjs')).run(rest); break;
+  case 'bg': await (await import('./bg.mjs')).run(rest); break;
   case 'dimension': await (await import('./dimension.mjs')).run(rest); break;
   case 'struct': case 'terrain': case 'worldgen': await (await import('./structures.mjs')).run(cmd, rest); break; // builds, terrain, live worldgen (tools/structures.mjs) // datapack/java dimensions, loaded live (tools/dimension.mjs)
   case 'ask': { // voice helper → main Claude chat. --project <name> = that mod's chat, --new "<Mod Name>" = new mod project + chat, --smart = new Opus chat

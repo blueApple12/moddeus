@@ -1,0 +1,20 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:block.beacon.activate",
+   "pitch": 2,
+   "volume": 0.7
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_flare",
+   "size": 1.6,
+   "size_end": 0.4,
+   "spin": 15,
+   "duration": 10,
+   "alpha_end": 0
+  }
+ ]
+}

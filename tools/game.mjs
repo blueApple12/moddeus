@@ -188,7 +188,8 @@ export async function run(args) {
     case 'log': {
       const grep = flag('--grep');
       const n = Number(rest[0] || 40);
-      let lines = fs.readFileSync(path.join(ROOT, 'run/logs/latest.log'), 'utf8').split(/\r?\n/);
+      let bg = false; try { bg = JSON.parse(fs.readFileSync(path.join(ROOT, 'run/moddeus/game.json'), 'utf8')).bg; } catch {}
+      let lines = fs.readFileSync(path.join(ROOT, bg ? 'run-bg' : 'run', 'logs/latest.log'), 'utf8').split(/\r?\n/); // bg = hidden background game (tools/bg.mjs)
       if (grep) lines = lines.filter(l => new RegExp(grep, 'i').test(l));
       console.log(lines.slice(-n).join('\n'));
       break;

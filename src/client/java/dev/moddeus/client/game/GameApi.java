@@ -61,6 +61,7 @@ public final class GameApi {
 					if (q == null || !q.contains("t=" + token)) { ex.sendResponseHeaders(403, -1); ex.close(); return; }
 					String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 					JsonObject in = body.isBlank() ? new JsonObject() : JsonParser.parseString(body).getAsJsonObject();
+					BgMode.touch();
 					out = handle(ex.getRequestURI().getPath().substring(1), in).toString().getBytes(StandardCharsets.UTF_8);
 				} catch (Throwable t) {
 					code = 500;
@@ -85,6 +86,8 @@ public final class GameApi {
 			JsonObject info = new JsonObject();
 			info.addProperty("port", http.getAddress().getPort());
 			info.addProperty("token", token);
+			info.addProperty("bg", BgMode.ON); // tools/bg.mjs: the hidden background game, not the player's
+			info.addProperty("pid", ProcessHandle.current().pid());
 			Files.writeString(dir.resolve("game.json"), info.toString());
 			ownerOnly(dir.resolve("game.json"));
 			Moddeus.LOG.info("Game API on port {}", http.getAddress().getPort());
@@ -134,6 +137,12 @@ public final class GameApi {
 			case "quick" -> quick(in);
 			case "run" -> run(in);
 			case "build" -> dev.moddeus.client.HotReloader.build(!in.has("java") || in.get("java").getAsBoolean()); // incremental in-game build, swapped on the reloader thread
+			case "quit" -> { // background game only (tools/bg.mjs stop): never quits the player's game
+				if (!BgMode.ON) throw new IllegalStateException("quit: only the background game");
+				var mc = net.minecraft.client.Minecraft.getInstance();
+				mc.execute(mc::stop);
+				yield ok();
+			}
 			case "say" -> onServer(() -> {
 				player().sendSystemMessage(Component.literal("§d[Moddeus]§r " + in.get("text").getAsString()));
 				return ok();

@@ -1,0 +1,15 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sphere",
+   "texture": "combat_shieldtex",
+   "y": 1,
+   "size": 1.6,
+   "size_end": 0,
+   "duration": 6,
+   "alpha": 0.4,
+   "alpha_end": 0
+  }
+ ]
+}

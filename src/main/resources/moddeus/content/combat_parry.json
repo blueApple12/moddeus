@@ -1,0 +1,48 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:block.anvil.land",
+   "pitch": 1.9,
+   "volume": 0.6
+  },
+  {
+   "type": "sound",
+   "sound": "minecraft:block.bell.use",
+   "pitch": 1.6,
+   "volume": 0.6
+  },
+  {
+   "type": "flash",
+   "color": "#fff4c0",
+   "alpha": 0.35,
+   "duration": 3
+  },
+  {
+   "type": "shake",
+   "size": 1.2,
+   "duration": 5
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_star",
+   "y": 1.2,
+   "size": 3.4,
+   "size_end": 0,
+   "spin": 45,
+   "duration": 7
+  },
+  {
+   "type": "slash",
+   "texture": "combat_slash",
+   "size": 1.4,
+   "width": 0.5,
+   "arc": 120,
+   "tilt": -30,
+   "y": 1.1,
+   "duration": 5,
+   "alpha_end": 0
+  }
+ ]
+}

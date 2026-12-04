@@ -1,0 +1,19 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:entity.breeze.jump",
+   "pitch": 1.5,
+   "volume": 0.6
+  },
+  {
+   "type": "ring",
+   "texture": "combat_ring",
+   "size": 0.5,
+   "size_end": 2.2,
+   "duration": 8,
+   "alpha_end": 0
+  }
+ ]
+}

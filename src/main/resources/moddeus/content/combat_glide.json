@@ -1,0 +1,14 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "billboard",
+   "texture": "combat_glow",
+   "y": 2.2,
+   "size": 1.6,
+   "duration": 10,
+   "alpha": 0.25,
+   "alpha_end": 0
+  }
+ ]
+}

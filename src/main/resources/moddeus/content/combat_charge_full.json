@@ -1,0 +1,20 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "billboard",
+   "texture": "combat_star",
+   "y": 1.1,
+   "size": 1.6,
+   "size_end": 0.6,
+   "spin": 25,
+   "duration": 5
+  },
+  {
+   "type": "sound",
+   "sound": "minecraft:block.note_block.chime",
+   "pitch": 2,
+   "volume": 0.25
+  }
+ ]
+}

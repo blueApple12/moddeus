@@ -1,10 +1,11 @@
 // Fast self-test of the live stack. Every check is hard-capped at 10s; all run in parallel.
-//   node tools/mc.mjs test [name ...]     names: game, cmd, blocks, eval, shot, bridge, permission, mode, sound, refs
+//   node tools/mc.mjs test [name ...]     names: game, cmd, blocks, eval, shot, sprites, bridge, hooks, trust, permission, mode, sound, refs
 //   node tools/mc.mjs test approval       opt-in: real Haiku chat asks to run Bash -> card -> allow (a few tokens)
 // Needs the game running with a world open (game checks) and the bridge up (bridge checks). No model usage.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,8 +40,55 @@ const tests = {
   async blocks() { const c = await game('context'); const [x, y, z] = c.block_pos.split(', ').map(Number);
     const b = await game('blocks', { from: [x - 2, y - 2, z - 2], to: [x + 2, y, z + 2], list: false }); assert(b.volume === 75, 'volume ' + b.volume); return Object.keys(b.counts).length + ' block types'; },
   async eval() { const out = (await mc(['game', 'eval', '6 * 7'])).split('\n')[0].trim(); assert(out === '42', 'got ' + out); return '6*7 = 42'; },
+  async sprites() { // client/SpriteKeeper: every atlas sprite any code still holds must match its atlas after re-stitches
+    // (a stale one drew other blocks' textures: meteors / debris turned magenta wool after a texture was added)
+    const out = (await mc(['game', 'run', 'print(dev.moddeus.client.SpriteKeeper.stale());'])).split('\n')[0].trim();
+    assert(out !== '-1', 'SpriteKeeper not armed on the blocks atlas (see latest.log "SpriteKeeper failed")');
+    assert(out === '0', out + ' cached sprites point at the wrong atlas spot');
+    return 'all held sprites match the atlas'; },
   async shot() { const p = (await game('screenshot')).path; assert(fs.statSync(p).size > 1000, 'empty png'); fs.rmSync(p); return 'png ok'; },
   async bridge() { const s = await bridge('/state'); assert(s.meta?.skills?.length > 10, 'meta missing'); return s.meta.sessions.length + ' sessions, ' + s.meta.skills.length + ' commands'; },
+  async hooks() { // a REAL Claude Code (no prompt, no tokens) must reach the bridge. permission/approval POST to the bridge
+    // themselves, so they passed while an allowedHttpHookUrls list in ~/.claude/settings.json blocked every real hook.
+    const [{ key }] = await bridge('/cmd', { type: 'new', model: 'haiku', test: true });
+    try {
+      let st; // boot first: under a parallel test run Claude takes longer to start than the poll below
+      for (let i = 0; i < 120 && st?.status !== 'idle'; i++) { await new Promise(r => setTimeout(r, 100)); st = (await bridge('/state?s=' + key)).state; }
+      await bridge('/cmd', { type: 'send', s: key, text: 'moddeus-hook-selftest' }); // the bridge's hook blocks it: never sent to the model
+      for (let i = 0; i < 50 && !st?.hookOk; i++) { await new Promise(r => setTimeout(r, 100)); st = (await bridge('/state?s=' + key)).state; }
+      assert(st?.hookOk, 'prompt typed, but its UserPromptSubmit hook never reached the bridge (blocked by allowedHttpHookUrls?)');
+      return 'real Claude Code hook arrived';
+    } finally { await bridge('/cmd', { type: 'close', s: key }); }
+  },
+  async trust() { // a fresh install's workspace is untrusted: Claude Code's trust prompt (preselects "No, exit" since 2.1.33x)
+    // quit every jar chat on its first message. Real claude in an untrusted folder + bridge/trust.mjs must reach its main screen.
+    // One folder per Claude Code version (each run trusts its folder): re-tested whenever Claude Code updates. No prompt, no tokens.
+    const { createRequire } = await import('node:module');
+    const req = createRequire(path.join(ROOT, 'tools/bridge/x.js'));
+    const pty = req('@lydell/node-pty'), { Terminal } = req('@xterm/headless');
+    const { answerTrust } = await import('./bridge/trust.mjs');
+    const exe = (() => { try { return execFileSync(process.platform === 'win32' ? 'where' : 'which', ['claude'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim(); } catch { return 'claude'; } })();
+    const ver = execFileSync(exe, ['--version'], { encoding: 'utf8' }).split(' ')[0].trim();
+    const dir = path.join(os.tmpdir(), 'moddeus-trust-' + ver.replace(/[^\w.]/g, '_'));
+    fs.mkdirSync(dir, { recursive: true });
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_AGENT|CLAUDE_PROJECT_DIR)/.test(k)));
+    const term = new Terminal({ cols: 140, rows: 45, allowProposedApi: true });
+    // plain args like a main chat: --setting-sources project,local (voice) adds an "allow external imports?" dialog after it
+    const p = pty.spawn(exe, ['--permission-mode', 'default'], { name: 'xterm-256color', cols: 140, rows: 45, cwd: dir, env });
+    let exited = null, prompted = false; const st = {};
+    p.onData(d => term.write(d)); p.onExit(e => { exited = e.exitCode; });
+    const screen = () => { const b = term.buffer.active, o = []; for (let i = 0; i < 45; i++) o.push(b.getLine(b.viewportY + i)?.translateToString(true) ?? ''); return o; };
+    try {
+      for (let i = 0; i < 120; i++) {
+        await new Promise(r => setTimeout(r, 150));
+        const lines = screen();
+        if (exited !== null) throw new Error('claude exited (' + exited + '): ' + lines.filter(l => l.trim()).slice(-4).join(' / '));
+        if (answerTrust(st, lines, k => p.write(k))) { prompted = true; continue; }
+        if (lines.some(l => /Claude Code v\d/.test(l))) return 'v' + ver + (prompted ? ': trust prompt answered, Claude started' : ': folder already trusted (tested on first run of this version)');
+      }
+      throw new Error('Claude never reached its main screen: ' + screen().filter(l => l.trim()).slice(-4).join(' / '));
+    } finally { try { p.kill(); } catch {} }
+  },
   async permission() {
     const s = { key: 'selftest' }; // the bridge makes a hidden throwaway chat for this key
     const hook = bridge(`/hook/PermissionRequest?s=${s.key}`, { tool_name: 'ModdeusSelfTest', tool_input: { command: 'echo selftest' } });
@@ -88,7 +136,7 @@ export async function run(names) {
     if (!tests[n]) return [n, false, 'unknown test', 0];
     const s = Date.now();
     try {
-      const lim = n === 'approval' ? LIMIT + 5000 : LIMIT; // approval: +5s for Claude itself to boot
+      const lim = n === 'approval' || n === 'hooks' || n === 'trust' ? LIMIT + 10000 : LIMIT; // + Claude's own boot (slower under a parallel run)
       const r = await Promise.race([tests[n](), new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT >' + lim / 1000 + 's')), lim))]);
       return [n, true, r, Date.now() - s];
     } catch (e) { return [n, false, e.message, Date.now() - s]; }

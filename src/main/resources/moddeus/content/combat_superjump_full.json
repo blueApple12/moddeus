@@ -1,0 +1,49 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:entity.breeze.wind_burst",
+   "pitch": 0.8,
+   "volume": 1.2
+  },
+  {
+   "type": "flash",
+   "color": "#ffffff",
+   "alpha": 0.25,
+   "duration": 3
+  },
+  {
+   "type": "shake",
+   "size": 1.5,
+   "duration": 6
+  },
+  {
+   "type": "pillar",
+   "texture": "combat_flare",
+   "size": 1.2,
+   "height": 0,
+   "height_end": 10,
+   "planes": 3,
+   "duration": 12,
+   "alpha_end": 0
+  },
+  {
+   "type": "ring",
+   "texture": "combat_shock",
+   "y": 0.05,
+   "size": 0.5,
+   "size_end": 6,
+   "duration": 12,
+   "alpha_end": 0
+  },
+  {
+   "type": "ring",
+   "texture": "combat_crack",
+   "y": 0.03,
+   "size": 2.5,
+   "duration": 24,
+   "alpha_end": 0
+  }
+ ]
+}

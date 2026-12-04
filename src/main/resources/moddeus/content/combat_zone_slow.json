@@ -1,0 +1,15 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "ring",
+   "texture": "combat_iceglyph",
+   "y": 0.06,
+   "size": 5,
+   "spin": 0.8,
+   "duration": 22,
+   "alpha": 0.5,
+   "alpha_end": 0.2
+  }
+ ]
+}

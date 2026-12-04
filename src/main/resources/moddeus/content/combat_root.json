@@ -1,0 +1,24 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:block.big_dripleaf.tilt_down",
+   "pitch": 0.6,
+   "volume": 0.9
+  },
+  {
+   "type": "spiral",
+   "texture": "combat_vine",
+   "frames": 4,
+   "size": 1.2,
+   "height": 0,
+   "height_end": 2.2,
+   "turns": 2,
+   "arms": 4,
+   "width": 0.3,
+   "duration": 40,
+   "alpha_end": 0
+  }
+ ]
+}

@@ -9,10 +9,13 @@ public class ModdeusClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		LoadRescue.init();
 		TtsVolume.init();
+		QuitHook.init(); // quitting the game stops every Claude chat (bridge cmd quit)
+		SpriteKeeper.init(); // cached atlas sprites follow every re-stitch (no more other-block textures on VFX/debris)
 		TtsPlayer.init(); // Claude's voice plays inside the game (game sliders + Windows mixer mute apply) // TTS follows the game's Master x Voice volume (muted game = silent Claude) // first: a broken datapack must never leave the world in Safe Mode
 		HotReloader.start();
 		dev.moddeus.client.ui.ClaudeUi.install();
 		dev.moddeus.client.game.GameApi.start();
+		dev.moddeus.client.game.BgMode.start(); // background game (tools/bg.mjs): idle quit
 		dev.moddeus.client.game.ClientTasks.hook();
 		dev.moddeus.client.content.ClientContent.hook();
 		dev.moddeus.client.content.VfxClient.hook();

@@ -1,0 +1,28 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:block.slime_block.fall",
+   "pitch": 0.7,
+   "volume": 1
+  },
+  {
+   "type": "sound",
+   "sound": "minecraft:entity.breeze.wind_burst",
+   "pitch": 1.4,
+   "volume": 0.7
+  },
+  {
+   "type": "pillar",
+   "texture": "combat_laser",
+   "size": 1,
+   "height": 0,
+   "height_end": 6,
+   "planes": 2,
+   "duration": 8,
+   "alpha": 0.5,
+   "alpha_end": 0
+  }
+ ]
+}

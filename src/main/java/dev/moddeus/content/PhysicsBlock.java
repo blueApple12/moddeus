@@ -894,7 +894,7 @@ public class PhysicsBlock extends Entity {
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput in) {
-		setSpec(in.getStringOr("spec", ""));
+		setSpec(PhysicsSave.remap(in.getStringOr("spec", ""), in.getStringOr("palette", ""))); // saved ids -> today's ids (PhysicsSave)
 		age = in.getIntOr("age", 0);
 		entityData.set(OPTIONS, in.getStringOr("options", ""));
 		try {
@@ -912,6 +912,7 @@ public class PhysicsBlock extends Entity {
 	@Override
 	protected void addAdditionalSaveData(ValueOutput out) {
 		out.putString("spec", specId());
+		out.putString("palette", PhysicsSave.palette(specId()));
 		out.putInt("age", age);
 		out.putString("options", entityData.get(OPTIONS));
 		out.putString("body", v.x + "," + v.y + "," + v.z + "," + w.x + "," + w.y + "," + w.z + "," + q.x + "," + q.y + "," + q.z + "," + q.w);

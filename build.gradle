@@ -47,22 +47,37 @@ loom {
 			sourceSet sourceSets.client
 		}
 	}
+	def devRun = { r ->
+		// never -XX:+AllowEnhancedClassRedefinition (DCEVM): its replaced classes crashed the JVM 3x in G1 remark; core schema changes wait for a restart
+		r.vmArg '-XX:ReservedCodeCacheSize=512m' // many swaps = many JIT'd versions; a full code cache disables the JIT (4 FPS)
+		// never -XX:-ClassUnloading: JDK 21+ frees JIT code only when classes unload, so the code cache filled and the JIT stopped
+		r.vmArg '-XX:+UnlockDiagnosticVMOptions'
+		r.vmArg '-XX:+WhiteBoxAPI'
+		r.vmArg "-Xbootclasspath/a:${file('build/agent/whitebox.jar').absolutePath}"
+		r.vmArg "-javaagent:${file('build/agent/moddeus-agent.jar').absolutePath}"
+		r.property 'moddeus.project', projectDir.absolutePath
+		r.programArgs '--username', 'Player224' // fixed offline name: a random one each launch meant a fresh player (empty inventory)
+	}
 	runs {
-		client {
-			// never -XX:+AllowEnhancedClassRedefinition (DCEVM): its replaced classes crashed the JVM 3x in G1 remark; core schema changes wait for a restart
-			vmArg '-XX:ReservedCodeCacheSize=512m' // many swaps = many JIT'd versions; a full code cache disables the JIT (4 FPS)
-			// never -XX:-ClassUnloading: JDK 21+ frees JIT code only when classes unload, so the code cache filled and the JIT stopped
-			vmArg '-XX:+UnlockDiagnosticVMOptions'
-			vmArg '-XX:+WhiteBoxAPI'
-			vmArg "-Xbootclasspath/a:${file('build/agent/whitebox.jar').absolutePath}"
-			vmArg "-javaagent:${file('build/agent/moddeus-agent.jar').absolutePath}"
-			property 'moddeus.project', projectDir.absolutePath
-			programArgs '--username', 'Player224' // fixed offline name: a random one each launch meant a fresh player (empty inventory)
+		client { devRun(it) }
+		// Background game for agents (node tools/mc.mjs bg start): hidden window, own game dir + temp world "bg", no bridge.
+		bg {
+			client()
+			devRun(it)
+			runDir 'run-bg'
+			property 'moddeus.bg', 'true'
+			programArgs '--quickPlaySingleplayer', 'bg'
 		}
 	}
 }
 
-tasks.matching { it.name == 'runClient' }.configureEach { dependsOn agentJar, whiteboxJar }
+// Agents never open a game window (Claude Code sets CLAUDECODE in its shells; a player's own launch has none):
+// they check things in the hidden background game instead. An agent popped a window up mid-game once (2026-12-04).
+tasks.register('noAgentWindow') {
+	doLast { if (System.getenv('CLAUDECODE')) throw new GradleException('Agents never open a game window. Use the hidden background game: node tools/mc.mjs bg start') }
+}
+tasks.matching { it.name in ['runClient', 'runBg'] }.configureEach { dependsOn agentJar, whiteboxJar }
+tasks.matching { it.name == 'runClient' }.configureEach { dependsOn noAgentWindow }
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -99,6 +114,12 @@ def runtimeJar = tasks.register('runtimeJar', Jar) {
 	inputs.property 'version', version
 	from('src/runtime') { exclude 'include.txt'; filesMatching('fabric.mod.json') { expand 'version': version } }
 	from('LICENSE')
+	doLast { // a listed-but-missing mixin crashes every client that loads an exported mod
+		def mx = new groovy.json.JsonSlurper().parse(file('src/runtime/moddeus.mixins.json'))
+		def names = new java.util.zip.ZipFile(archiveFile.get().asFile).withCloseable { z -> z.entries().collect { it.name } as Set }
+		def lost = ((mx.mixins ?: []) + (mx.client ?: []) + (mx.server ?: [])).findAll { !names.contains('dev/moddeus/mixin/' + it + '.class') }
+		if (lost) throw new GradleException("runtime jar misses listed mixins $lost: add them to src/runtime/include.txt")
+	}
 }
 jar { from(workspaceZip); from(runtimeJar) { into 'META-INF/moddeus' } } // portable exports take the runtime from here
 

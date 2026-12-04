@@ -1,0 +1,24 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "ring",
+   "texture": "combat_blood",
+   "y": 0.06,
+   "size": 5,
+   "spin": -2,
+   "duration": 22,
+   "alpha": 0.6,
+   "alpha_end": 0.2
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_ember",
+   "y": 0.4,
+   "size": 3,
+   "duration": 20,
+   "alpha": 0.25,
+   "alpha_end": 0
+  }
+ ]
+}

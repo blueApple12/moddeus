@@ -1,0 +1,25 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "ring",
+   "texture": "combat_fire",
+   "y": 0.06,
+   "size": 5,
+   "spin": 3,
+   "duration": 22,
+   "alpha": 0.6,
+   "alpha_end": 0.2
+  },
+  {
+   "type": "pillar",
+   "texture": "combat_ember",
+   "size": 4,
+   "height": 1.5,
+   "planes": 3,
+   "duration": 20,
+   "alpha": 0.3,
+   "alpha_end": 0
+  }
+ ]
+}

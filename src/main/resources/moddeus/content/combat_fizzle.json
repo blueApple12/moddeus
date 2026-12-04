@@ -1,0 +1,22 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "billboard",
+   "texture": "combat_smoke",
+   "frames": 4,
+   "size": 0.4,
+   "size_end": 1,
+   "duration": 8,
+   "alpha": 0.6,
+   "alpha_end": 0,
+   "blend": "alpha"
+  },
+  {
+   "type": "sound",
+   "sound": "minecraft:block.fire.extinguish",
+   "pitch": 1.8,
+   "volume": 0.3
+  }
+ ]
+}

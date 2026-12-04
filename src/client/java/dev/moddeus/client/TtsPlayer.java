@@ -15,8 +15,8 @@ import java.nio.file.Path;
 /**
  * Plays Claude's spoken voice INSIDE the game process, so it follows everything that mutes Minecraft: the in-game Master and
  * Voice sliders and the Windows volume mixer. tools/bridge/tts.py writes each sentence as run/moddeus/tts/NNN.wav (atomic
- * rename) while the game is alive (heartbeat = run/moddeus/volume.json, TtsVolume) and plays it itself only when the game is
- * closed. A "stop" file cuts the voice off (the player talked over Claude).
+ * rename) while the game is alive (heartbeat = run/moddeus/volume.json, TtsVolume) and stays silent while the game is closed.
+ * A "stop" file cuts the voice off (the player talked over Claude). The K screen's Voice pill mutes or scales it (meta.tts).
  */
 public final class TtsPlayer {
 	private TtsPlayer() {}
@@ -35,7 +35,9 @@ public final class TtsPlayer {
 
 	static float gain() {
 		var o = Minecraft.getInstance().options;
-		return o.getSoundSourceVolume(SoundSource.MASTER) * o.getSoundSourceVolume(SoundSource.VOICE);
+		float v = 1f; // the K screen's Voice pill (bridge tts.json, sent in meta.tts)
+		try { var t = dev.moddeus.client.ui.Bridge.meta.getAsJsonObject("tts"); if (t != null && t.has("volume")) v = t.get("volume").getAsFloat(); } catch (Throwable ignored) {}
+		return o.getSoundSourceVolume(SoundSource.MASTER) * o.getSoundSourceVolume(SoundSource.VOICE) * v;
 	}
 
 	static void loop() {

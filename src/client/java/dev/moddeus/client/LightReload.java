@@ -59,6 +59,7 @@ public final class LightReload {
 				keep.add((PreparableReloadListener) l);
 			}
 			busy = true;
+			AtlasLayout.mark(mc);
 			SimpleReloadInstance.create(rm, keep, Util.backgroundExecutor(), mc, CompletableFuture.completedFuture(Unit.INSTANCE), false)
 				.done().whenComplete(LightReload::done).thenRun(() -> Moddeus.LOG.info("Light reload: {} listeners in {} ms", keep.size(), (System.nanoTime() - t0) / 1_000_000));
 		} catch (Throwable t) {
@@ -78,7 +79,10 @@ public final class LightReload {
 			// Atlases were re-stitched, so sprites may have moved: chunk meshes built before still carry the old UVs and show
 			// other blocks' textures ("texture swap"). Vanilla's F3+T rebuilds them; the light reload must too.
 			Minecraft mc = Minecraft.getInstance();
-			if (rebuildChunks) mc.execute(mc.levelExtractor::allChanged);
+			// paths guess (models/blockstates) OR the atlas really moved (a reload also picks up block textures other chats just wrote)
+			boolean moved = AtlasLayout.moved(mc);
+			if (moved && !rebuildChunks) Moddeus.LOG.info("Light reload: blocks atlas moved without a block path change, rebuilding chunks");
+			if (rebuildChunks || moved) mc.execute(mc.levelExtractor::allChanged);
 			if (!pending.isEmpty()) mc.execute(() -> run(mc));
 		}
 	}

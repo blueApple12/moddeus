@@ -108,12 +108,13 @@ public final class GearArmor {
 	}
 
 	static void render(Renderer r, PoseStack ps, SubmitNodeCollector c, ItemStack stack, HumanoidRenderState s, EquipmentSlot slot, int light) {
+		Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
 		var eq = stack.get(DataComponents.EQUIPPABLE);
-		if (eq != null && eq.assetId().isPresent()) { // the normal textured armor layer
+		boolean suit = Gear.SUIT != null && Gear.SUIT.contains(id); // a suit's model IS the armor: no inflated vanilla shell around (or hiding) it
+		if (!suit && eq != null && eq.assetId().isPresent()) { // the normal textured armor layer
 			var layer = slot == EquipmentSlot.LEGS ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID;
 			r.equipment.renderLayers(layer, eq.assetId().get(), r.armor.get(slot), s, stack, ps, c, light, s.outlineColor);
 		}
-		Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
 		JsonArray cubes = Gear.WORN == null ? null : Gear.WORN.get(id);
 		if (cubes == null || cubes.isEmpty()) return;
 		if (MODELS == null) MODELS = new HashMap<>();

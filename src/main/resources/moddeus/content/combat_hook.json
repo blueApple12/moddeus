@@ -1,0 +1,19 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:block.chain.place",
+   "pitch": 1.4,
+   "volume": 0.9
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_spark",
+   "size": 0.9,
+   "size_end": 0,
+   "spin": 30,
+   "duration": 5
+  }
+ ]
+}

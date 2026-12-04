@@ -49,28 +49,67 @@ public final class Workspace {
 		}
 	}
 
-	/** Managed files (tools, skills, docs) are re-extracted when the mod version changes; user files are never in the zip. */
+	/**
+	 * Managed files (tools, skills, docs) are re-extracted when the mod version changes; user files are never in the zip.
+	 * Chats edit managed files too (guides, effort levels): a manifest of what was shipped tells their edits apart. An edited
+	 * file the update didn't change stays as is; one both changed is saved as <file>.local and tools/lessons.md (injected on
+	 * every prompt) asks the next chat to merge it back. Before this, every update silently wiped what the chats had learned.
+	 */
 	static void unpack() throws Exception {
 		String ver = FabricLoader.getInstance().getModContainer(Moddeus.MOD_ID).map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("dev");
 		Path stamp = project.resolve(".workspace-version");
 		if (Files.exists(stamp) && Files.readString(stamp).strip().equals(ver)) return;
 		try (InputStream in = Workspace.class.getResourceAsStream("/workspace.zip")) {
 			if (in == null) { Moddeus.LOG.warn("no workspace.zip in the jar"); return; }
-			int n = 0;
-			try (ZipInputStream z = new ZipInputStream(in)) {
-				for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
-					Path out = project.resolve(e.getName()).normalize();
-					if (!out.startsWith(project)) continue; // zip-slip guard
-					if (e.isDirectory()) { Files.createDirectories(out); continue; }
-					Files.createDirectories(out.getParent());
-					Files.copy(z, out, StandardCopyOption.REPLACE_EXISTING);
-					n++;
-				}
-			}
-			Files.writeString(stamp, ver);
-			Moddeus.LOG.info("Workspace: unpacked {} files ({})", n, ver);
+			extract(in, ver);
 		}
+		Files.writeString(stamp, ver);
 	}
+
+	/** Unpacks workspace.zip into project, keeping chat edits (see unpack). Returns the files written. */
+	static int extract(InputStream zip, String ver) throws Exception {
+		Path manifest = project.resolve(".workspace-files");
+		java.util.Map<String, Long> shipped = new java.util.HashMap<>(); // path -> CRC of the copy last extracted
+		if (Files.exists(manifest)) for (String l : Files.readAllLines(manifest)) {
+			int tab = l.lastIndexOf('\t');
+			if (tab > 0) try { shipped.put(l.substring(0, tab), Long.parseLong(l.substring(tab + 1))); } catch (NumberFormatException ignored) {}
+		}
+		List<String> kept = new ArrayList<>(), saved = new ArrayList<>();
+		StringBuilder man = new StringBuilder();
+		int n = 0;
+		try (ZipInputStream z = new ZipInputStream(zip)) {
+			for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
+				Path out = project.resolve(e.getName()).normalize();
+				if (!out.startsWith(project)) continue; // zip-slip guard
+				if (e.isDirectory()) { Files.createDirectories(out); continue; }
+				byte[] b = z.readAllBytes();
+				long crc = crc(b);
+				man.append(e.getName()).append('\t').append(crc).append('\n');
+				Long was = shipped.get(e.getName());
+				if (was != null && Files.exists(out) && crc(Files.readAllBytes(out)) != was) { // a chat edited it
+					if (crc == was) { kept.add(e.getName()); continue; } // this update didn't touch it: their version stays
+					Files.copy(out, out.resolveSibling(out.getFileName() + ".local"), StandardCopyOption.REPLACE_EXISTING);
+					saved.add(e.getName());
+				}
+				Files.createDirectories(out.getParent());
+				Files.write(out, b);
+				n++;
+			}
+		}
+		Files.writeString(manifest, man);
+		if (!saved.isEmpty()) {
+			Path lessons = project.resolve("tools/lessons.md");
+			String head = Files.exists(lessons) ? "" : "== YOUR LESSONS (from player feedback; apply to EVERY mod) ==\n";
+			Files.createDirectories(lessons.getParent());
+			Files.writeString(lessons, head + "- Moddeus " + ver + " updated files your chats had edited: " + String.join(", ", saved)
+				+ ". Your versions are next to them as <file>.local: merge every rule or fix the new file lacks into it, then delete the .local files and this line.\n",
+				java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+		}
+		Moddeus.LOG.info("Workspace: unpacked {} files ({}), kept {} edited by chats, {} saved as .local", n, ver, kept.size(), saved.size());
+		return n;
+	}
+
+	static long crc(byte[] b) { var c = new java.util.zip.CRC32(); c.update(b); return c.getValue(); }
 
 	/** &lt;workspace&gt;/run -> the game folder (junction on Windows: no admin rights needed). */
 	static void linkRun(Path game) throws Exception {

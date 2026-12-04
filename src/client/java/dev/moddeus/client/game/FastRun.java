@@ -58,6 +58,8 @@ public final class FastRun {
 			for (Path p : net.fabricmc.loader.impl.launch.FabricLauncherBase.getLauncher().getClassPath()) cp.add(p.toString());
 		} catch (Throwable t) { Moddeus.LOG.warn("FastRun: launcher classpath unavailable: {}", t.toString()); }
 		for (String s : System.getProperty("java.class.path", "").split(File.pathSeparator)) if (!s.isBlank()) cp.add(s);
+		try { for (Path p : ModClassPath.files()) cp.add(p.toString()); } // jar installs: mods load via Knot, not the classpath
+		catch (Throwable t) { Moddeus.LOG.warn("FastRun: mod classpath unavailable: {}", t.toString()); }
 		Path root = GameApi.root();
 		for (String d : new String[] { "build/classes/java/main", "build/classes/java/client" }) if (Files.isDirectory(root.resolve(d))) cp.add(root.resolve(d).toString());
 		return classPath = String.join(File.pathSeparator, cp);
@@ -81,21 +83,32 @@ public final class FastRun {
 		};
 		List<String> opts = options(classPath(), false);
 		JavaFileObject src0 = unit;
-		if (ecj()) { // ECJ only reads real files: write the snippet to a temp file
-			Path tmp = Files.createTempDirectory("ccrun").resolve("dev/moddeus/eval/" + name + ".java");
+		Path work = null;
+		if (ecj()) {
+			// ECJ only reads real files, and with a wrapped file manager it can't resolve classes from mod jars (every
+			// jar-install snippet failed: "The import dev.moddeus.live.Quick cannot be resolved"). Plain manager + -d dir.
+			work = Files.createTempDirectory("ccrun");
+			Path tmp = work.resolve("dev/moddeus/eval/" + name + ".java");
 			Files.createDirectories(tmp.getParent());
 			Files.writeString(tmp, src);
 			src0 = std.getJavaFileObjects(tmp.toFile()).iterator().next();
-		}
-		boolean ok = javac.getTask(null, fm, diags, opts, null, List.of(src0)).call();
-		if (!ok) {
-			List<String> errs = new ArrayList<>();
-			for (Diagnostic<? extends JavaFileObject> d : diags.getDiagnostics())
-				if (d.getKind() == Diagnostic.Kind.ERROR) errs.add("line " + d.getLineNumber() + ": " + d.getMessage(null));
-			throw new IllegalArgumentException("compile failed:\n" + String.join("\n", errs));
+			std.setLocation(javax.tools.StandardLocation.CLASS_OUTPUT, List.of(work.resolve("out").toFile()));
+			Files.createDirectories(work.resolve("out"));
 		}
 		Map<String, byte[]> bytes = new HashMap<>();
-		out.forEach((k, v) -> bytes.put(k, v.toByteArray()));
+		try {
+			boolean ok = javac.getTask(null, work != null ? std : fm, diags, opts, null, List.of(src0)).call();
+			if (!ok) {
+				List<String> errs = new ArrayList<>();
+				for (Diagnostic<? extends JavaFileObject> d : diags.getDiagnostics())
+					if (d.getKind() == Diagnostic.Kind.ERROR) errs.add("line " + d.getLineNumber() + ": " + d.getMessage(null));
+				throw new IllegalArgumentException("compile failed:\n" + String.join("\n", errs));
+			}
+			out.forEach((k, v) -> bytes.put(k, v.toByteArray()));
+			if (work != null) bytes.putAll(EcjOutput.read(work.resolve("out")));
+		} finally {
+			EcjOutput.delete(work);
+		}
 		// snippets that name a mod class (dev.moddeus.content.Foo) must reach its live generation (Foo__g3)
 		var ren = dev.moddeus.client.Gens.renames();
 		if (!ren.isEmpty()) bytes.replaceAll((k, b) -> {

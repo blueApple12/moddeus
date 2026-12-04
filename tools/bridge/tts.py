@@ -4,7 +4,6 @@
 # stdin: one JSON per line: {"text": "...", "voice": "am_michael", "speed": 1.1, "he_voice": "he-IL-AvriNeural"} or {"stop": true}
 # Speaks sentence by sentence so the first words start fast; "stop" cuts off speech and drops the queue.
 import asyncio, io, json, os, queue, re, sys, threading, traceback
-import sounddevice as sd
 import soundfile as sf
 from kokoro_onnx import Kokoro
 
@@ -44,17 +43,6 @@ def envelope(audio, sr, hz=30):
 
 
 VOLUME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "run", "moddeus", "volume.json")
-
-
-def game_volume():
-    # the game's Master x Voice volume (written by client/TtsVolume when it changes); no file = full volume
-    try:
-        with open(VOLUME, encoding="utf-8") as f:
-            return max(0.0, min(1.0, float(json.load(f).get("volume", 1.0))))
-    except Exception:
-        return 1.0
-
-
 TTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "run", "moddeus", "tts")
 seq = [0]
 
@@ -100,16 +88,10 @@ def worker():
                     audio, sr = k.create(s, voice=job.get("voice", "am_michael"), speed=job.get("speed", 1.1), lang="en-us")
                 if g != gen[0]:
                     break
-                if game_alive():
-                    envelope(audio, sr)
-                    play_in_game(audio, sr, g)  # the game plays it: its sliders AND the Windows mixer mute apply
-                    continue
-                vol = game_volume()
-                if vol <= 0.001:
-                    continue  # game muted: Claude stays silent too
+                if not game_alive():
+                    break  # Minecraft closed: Claude never talks through the speakers on its own
                 envelope(audio, sr)
-                sd.play(audio * vol, sr)
-                sd.wait()
+                play_in_game(audio, sr, g)  # the game plays it: its sliders, the Voice pill AND the Windows mixer mute apply
             except Exception:
                 traceback.print_exc(file=sys.stderr)  # one bad sentence must never kill the voice
                 sys.stderr.flush()
@@ -124,7 +106,6 @@ for line in sys.stdin:
         continue
     if m.get("stop"):
         gen[0] += 1
-        sd.stop()
         try:
             os.makedirs(TTS_DIR, exist_ok=True)
             for f in os.listdir(TTS_DIR):

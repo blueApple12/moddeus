@@ -367,6 +367,7 @@ public class ClaudeScreen extends Screen {
 				o.add(new Opt(modeLabel(m) + "  " + modeHint(m), m.equals(mode), () -> Bridge.send("mode", "value", m)));
 			openMenu(modeX, o);
 		});
+		rx = VoicePill.draw(this, g, rx);
 		rx = ModEffortPill.draw(this, g, rx, st);
 		String effort = str(st, "effort");
 		String el = (effort.isEmpty() ? "Effort" : cap(effort)) + " ▾";
@@ -409,8 +410,10 @@ public class ClaudeScreen extends Screen {
 			draftKey = Bridge.active;
 			input.setValue(drafts().getOrDefault(draftKey == null ? "" : draftKey, ""));
 		}
-		if (inputW != colW - 30) makeInput(input.getValue(), colW - 30);
-		int lines = Math.max(1, Math.min(6, font.split(Component.literal(input.getValue().isEmpty() ? " " : input.getValue()), Math.max(20, colW - 38)).size()));
+		// built at the width it is shown at (colW - 66, room for "+ img" and send): built at colW - 30 it wrapped 36 px too late,
+		// so long text ran on under the buttons, hidden. The box wraps at its width - 8 (MultiLineEditBox inner padding).
+		if (inputW != colW - 66) makeInput(input.getValue(), colW - 66);
+		int lines = Math.max(1, Math.min(6, font.split(Component.literal(input.getValue().isEmpty() ? " " : input.getValue()), Math.max(20, colW - 74)).size()));
 		boxH = 17 + lines * 9;
 		composerY = height - 14 - boxH;
 		clipTop = TOP + 2;

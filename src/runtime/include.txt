@@ -21,6 +21,12 @@ dev/moddeus/mixin/ProjectileUtilMixin*
 dev/moddeus/mixin/EntityRidingMixin*
 dev/moddeus/mixin/LegacyIdMixin*
 dev/moddeus/mixin/CloudOrderMixin*
+dev/moddeus/mixin/LithiumCollisionsMixin*
+# every class listed in src/runtime/moddeus.mixins.json MUST be here: a listed-but-missing mixin crashes the client at start
+# (required config; the clean-server check never loads client mixins, so this went unseen)
+dev/moddeus/mixin/HumanoidPoseMixin*
+dev/moddeus/mixin/FirstPersonArmMixin*
+dev/moddeus/client/BendPoses*
 dev/moddeus/client/StandaloneClient*
 dev/moddeus/client/Cutscene*
 dev/moddeus/client/Keys*
@@ -35,6 +41,8 @@ dev/moddeus/client/WorldFeelClient*
 dev/moddeus/client/FoodTooltip*
 dev/moddeus/client/GearClient*
 dev/moddeus/client/GearArmor*
+dev/moddeus/client/PlayerSkins*
+assets/moddeus/textures/entity/hidden_skin.png
 dev/moddeus/client/RenderOrder*
 dev/moddeus/client/content/ClientContent*
 dev/moddeus/client/content/CubeMobs*

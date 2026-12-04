@@ -13,7 +13,7 @@ Open it from a key bind (`Keys.bindClient(mod, "Open forge", "R", () -> ModGui.o
 Server work from a button: `mc.getSingleplayerServer().execute(() -> ...)` or a key-style server action.
 
 ## What `ui` gives you
-- Layout + input: `ui.w, ui.h` (screen size), `ui.mx, ui.my`, `hover(x,y,w,h)`, `click(...)`, `rightClick(...)`, `mouseDown()`, `scroll`, `key(glfw)`, `typed()`.
+- Layout + input: `ui.w, ui.h` (screen size), `ui.mx, ui.my`, `hover(x,y,w,h)`, `click(...)`, `rightClick(...)`, `mouseDown()`, `scroll`, `key(InputConstants.KEY_*)` (SDL codes, never raw/GLFW numbers; `click` = left, `rightClick` = right, already mapped for 26.3), `typed()`.
 - Time (real clock, keeps running in /tick freeze): `ui.t` seconds open, `ui.dt`, `ui.open` 0..1 eased open animation.
 - Motion: `anim(id, target, speed)` smooth per-id values (hover glow, sliding drawers, counting numbers), `easeOut`, `easeInOut`, `pulse(t, hz)`.
 - Color: `alpha(argb, a)`, `mix(a, b, f)`, `hsv(h, s, v)`.

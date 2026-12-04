@@ -1,0 +1,20 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:block.beacon.activate",
+   "pitch": 1.7,
+   "volume": 0.7
+  },
+  {
+   "type": "sphere",
+   "texture": "combat_shieldtex",
+   "y": 1,
+   "size": 0,
+   "size_end": 1.6,
+   "duration": 8,
+   "alpha": 0.5
+  }
+ ]
+}

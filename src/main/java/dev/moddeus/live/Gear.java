@@ -37,6 +37,8 @@ import java.util.Set;
 public final class Gear {
 	/** item id -> worn 3D parts; read by client/GearClient every frame. */
 	public static Map<Identifier, JsonArray> WORN = new HashMap<>();
+	/** items whose worn model IS the armor ("suit": true, mc worn --suit): no vanilla armor layer; a full suit hides the wearer's body (client/PlayerSkins). */
+	public static java.util.Set<Identifier> SUIT = new java.util.HashSet<>();
 
 	/** Content types that register nothing: "reskin" = a vanilla item with our item_model (gear.mjs reskin; given via recipe or /give). */
 	public static boolean load(String id, JsonObject o) { return str(o, "type", "").matches("reskin|gear_part"); } // gear_part = keeps a helper block (torch <id>_wall) registered
@@ -45,6 +47,8 @@ public final class Gear {
 		if (WORN == null) WORN = new HashMap<>();
 		Identifier key = LiveRegistry.id(id);
 		if (o.has("worn") && o.get("worn").isJsonArray()) WORN.put(key, o.getAsJsonArray("worn")); else WORN.remove(key);
+		if (SUIT == null) SUIT = new java.util.HashSet<>();
+		if (o.has("suit") && o.get("suit").getAsBoolean()) SUIT.add(key); else SUIT.remove(key);
 		String kind = o.has("gear") ? str(o.getAsJsonObject("gear"), "kind", "") : "";
 		if (kind.equals("book")) return LiveRegistry.register(BuiltInRegistries.ITEM, key, k -> new net.minecraft.world.item.WrittenBookItem(props.setId(k)));
 		JsonObject t = obj(o, "tool"), a = obj(o, "armor");

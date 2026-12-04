@@ -1,0 +1,33 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:entity.evoker.prepare_summon",
+   "pitch": 1.3,
+   "volume": 0.7
+  },
+  {
+   "type": "ring",
+   "texture": "combat_sigil",
+   "y": 0.05,
+   "size": 0,
+   "size_end": 2.2,
+   "spin": 6,
+   "duration": 20,
+   "alpha_end": 0
+  },
+  {
+   "type": "pillar",
+   "texture": "combat_swirl",
+   "frames": 4,
+   "loops": 2,
+   "size": 1,
+   "height": 0,
+   "height_end": 2.5,
+   "planes": 3,
+   "duration": 16,
+   "alpha_end": 0
+  }
+ ]
+}

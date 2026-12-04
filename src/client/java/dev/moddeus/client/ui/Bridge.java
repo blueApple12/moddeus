@@ -45,6 +45,7 @@ public final class Bridge {
 	static Path root() { return Path.of(System.getProperty("moddeus.project", "..")).toAbsolutePath(); }
 
 	public static void ensure() {
+		if (dev.moddeus.client.game.BgMode.ON) return; // background game: no bridge, no Claude chats
 		if (ws != null || connecting || System.currentTimeMillis() - lastAttempt < 4000) return;
 		lastAttempt = System.currentTimeMillis();
 		connecting = true;

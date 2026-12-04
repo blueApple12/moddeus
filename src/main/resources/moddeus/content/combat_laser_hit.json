@@ -1,0 +1,21 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "billboard",
+   "texture": "combat_star",
+   "size": 0.9,
+   "size_end": 0.1,
+   "spin": 40,
+   "duration": 4
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_ember",
+   "size": 1.2,
+   "duration": 4,
+   "alpha": 0.6,
+   "alpha_end": 0
+  }
+ ]
+}

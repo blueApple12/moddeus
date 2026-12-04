@@ -1,0 +1,34 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:item.crossbow.loading_end",
+   "pitch": 0.5,
+   "volume": 1
+  },
+  {
+   "type": "ring",
+   "texture": "combat_sigil",
+   "y": 0.05,
+   "size": 5,
+   "size_end": 5.5,
+   "spin": 3,
+   "duration": 60,
+   "alpha": 0.9,
+   "alpha_end": 0
+  },
+  {
+   "type": "pillar",
+   "texture": "combat_laser",
+   "frames": 4,
+   "loops": 6,
+   "size": 0.5,
+   "height": 22,
+   "planes": 2,
+   "duration": 60,
+   "alpha": 0.25,
+   "alpha_end": 0
+  }
+ ]
+}

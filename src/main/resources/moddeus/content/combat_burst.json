@@ -1,0 +1,41 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:entity.generic.explode",
+   "pitch": 1.5,
+   "volume": 0.7
+  },
+  {
+   "type": "shake",
+   "size": 0.8,
+   "duration": 6
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_orb",
+   "y": 0.3,
+   "size": 0.3,
+   "size_end": 3.2,
+   "duration": 8,
+   "alpha_end": 0
+  },
+  {
+   "type": "ring",
+   "texture": "combat_shock",
+   "size": 0.5,
+   "size_end": 5,
+   "duration": 10,
+   "alpha_end": 0
+  },
+  {
+   "type": "shards",
+   "texture": "combat_spark",
+   "count": 8,
+   "piece": 0.35,
+   "piece_end": 0,
+   "duration": 12
+  }
+ ]
+}

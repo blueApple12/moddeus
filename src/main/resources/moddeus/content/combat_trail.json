@@ -1,0 +1,21 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "billboard",
+   "texture": "combat_orb",
+   "size": 0.9,
+   "duration": 12,
+   "alpha": 0.9,
+   "alpha_end": 0.3
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_glow",
+   "size": 1.6,
+   "duration": 12,
+   "alpha": 0.5,
+   "alpha_end": 0
+  }
+ ]
+}

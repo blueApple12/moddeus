@@ -1,0 +1,27 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "ring",
+   "texture": "combat_heal",
+   "y": 0.06,
+   "size": 5,
+   "spin": 1.5,
+   "duration": 22,
+   "alpha": 0.55,
+   "alpha_end": 0.2
+  },
+  {
+   "type": "spiral",
+   "texture": "combat_glow",
+   "size": 2.5,
+   "height": 2.5,
+   "turns": 1.5,
+   "arms": 3,
+   "width": 0.25,
+   "duration": 20,
+   "alpha": 0.5,
+   "alpha_end": 0
+  }
+ ]
+}

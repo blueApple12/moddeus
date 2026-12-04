@@ -8,12 +8,14 @@
     "ProjectileUtilMixin",
     "EntityRidingMixin",
     "ServerFunctionManagerMixin",
-    "LegacyIdMixin"
+    "LegacyIdMixin",
+    "LithiumCollisionsMixin"
   ],
   "client": [
     "CloudOrderMixin",
     "HumanoidPoseMixin",
-    "FirstPersonArmMixin"
+    "FirstPersonArmMixin",
+    "HiddenWindowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

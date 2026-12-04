@@ -1,0 +1,18 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "billboard",
+   "texture": "combat_spark",
+   "size": 0.8,
+   "size_end": 0,
+   "duration": 4
+  },
+  {
+   "type": "sound",
+   "sound": "minecraft:item.trident.return",
+   "pitch": 1.4,
+   "volume": 0.6
+  }
+ ]
+}

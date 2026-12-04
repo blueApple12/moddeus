@@ -1,4 +1,4 @@
-﻿// Share mods made with Moddeus: export a mod project to one <Name>.moddeus.zip, import one from someone else.
+// Share mods made with Moddeus: export a mod project to one <Name>.moddeus.zip, import one from someone else.
 // A mod = Java classes <Id>*.java (content/, client/content/), resources named after it (assets/data/content files starting
 // with its snake_case id), its datapack <Id>-DP (world) and resource pack <Id>-RP. The creator keeps ALL rights to it.
 import fs from 'node:fs';
@@ -74,9 +74,15 @@ function collect(root, q, strict = false) { // the mod's files, named like insid
   const inNs = f => { const r = rel(path.join(root, RES), f).split('/'); return (r[0] === 'assets' || r[0] === 'data') && r[1] === ns; };
   const rivals = new Set(), otherNs = new Set(); // strict: other mods' names/namespaces ("meteor" must not take another mod's "meteor_bracelet")
   const nsOf = s => String(s).trim().replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  for (const o of projects(root)) if (o.id !== p.id) { rivals.add(snake(o.id)); rivals.add(o.id.toLowerCase()); otherNs.add(nsOf(o.name)); }
-  for (const f of walk(path.join(root, RES, 'moddeus/content'))) if (f.endsWith('.json')) try { const c = JSON.parse(fs.readFileSync(f, 'utf8')); if ([p.name, p.id].includes(c.tab) || c.namespace === ns) owned.add(path.basename(f, '.json')); else rivals.add(path.basename(f, '.json')); } catch {}
-  // + resources the mod's Java code names in a string literal ("textures/entity/hero_skin.png", "sonic_wave", ...)
+  const otherNames = new Set();
+  for (const o of projects(root)) if (o.id !== p.id) { rivals.add(snake(o.id)); rivals.add(o.id.toLowerCase()); otherNs.add(nsOf(o.name)); otherNames.add(String(o.name)); otherNames.add(String(o.id)); }
+  // a second project with the SAME name ("Superpowers" id Superpowers2) shares the namespace and tab: deleting it once took all 1058
+  // files of the real Superpowers mod. Strict (delete) then owns only what is named after its own id.
+  const shared = strict && (otherNs.has(ns) || otherNames.has(p.name));
+  const inNsBase = inNs;
+  const inNsSafe = f => !shared && inNsBase(f);
+  for (const f of walk(path.join(root, RES, 'moddeus/content'))) if (f.endsWith('.json')) try { const c = JSON.parse(fs.readFileSync(f, 'utf8')); if (!shared && ([p.name, p.id].includes(c.tab) || c.namespace === ns)) owned.add(path.basename(f, '.json')); else rivals.add(path.basename(f, '.json')); } catch {}
+  // + resources the mod's Java code names in a string literal ("textures/entity/venom_skin.png", "sonic_wave", ...)
   const lits = new Set();
   for (const [n, d] of files) if (n.endsWith('.java')) for (const m of d.toString().matchAll(/"([a-z0-9_./:-]{4,})"/g)) lits.add(m[1].replace(/^moddeus:/, ''));
   const named = f => { if (strict) return false; const r = rel(path.join(root, RES), f).split('/'); const inNs = r.slice(2).join('/'); return r[1] === 'moddeus' && (lits.has(inNs) || lits.has(path.basename(f).replace(/\.[^.]+$/, ''))); };
@@ -86,7 +92,7 @@ function collect(root, q, strict = false) { // the mod's files, named like insid
     return [...owned].some(o => o.length >= 4 && s.startsWith(o)) || (f && named(f));
   };
   for (const top of ['assets', 'data', 'moddeus/content', 'moddeus/worldgen'])
-    for (const f of walk(path.join(root, RES, top))) if (inNs(f) || mine(path.basename(f).toLowerCase(), f)) files.push(['resources/' + rel(path.join(root, RES), f), fs.readFileSync(f)]);
+    for (const f of walk(path.join(root, RES, top))) if (inNsSafe(f) || mine(path.basename(f).toLowerCase(), f)) files.push(['resources/' + rel(path.join(root, RES), f), fs.readFileSync(f)]);
   if (!strict) for (const [n, data] of [...files]) if (/^resources\/assets\/[a-z0-9_.-]+\/models\/.*\.json$/.test(n)) { // textures the models use (any name)
     let tex = {}; try { tex = JSON.parse(data.toString()).textures || {}; } catch {}
     for (const t of Object.values(tex)) if (typeof t === 'string' && /^(moddeus|[a-z0-9_.-]+):/.test(t) && !t.startsWith('minecraft:')) {
@@ -223,6 +229,10 @@ export function runtimeJar(root) {
     const VER = '$' + '{version}';
     for (const f of ['fabric.mod.json', 'moddeus.mixins.json']) e.set(f, Buffer.from(fs.readFileSync(path.join(root, 'src/runtime', f), 'utf8').split(VER).join(version(root))));
     try { e.set('LICENSE', fs.readFileSync(path.join(root, 'LICENSE'))); } catch {}
+    // a listed mixin missing from the jar crashes every client that loads an exported mod (required config)
+    const mx = JSON.parse(e.get('moddeus.mixins.json').toString('utf8'));
+    const lost = [...mx.mixins || [], ...mx.client || [], ...mx.server || []].filter(m => !e.has(mx.package.replace(/\./g, '/') + '/' + m.replace(/\./g, '/') + '.class'));
+    if (lost.length) throw new Error('runtime jar: mixins listed in src/runtime/moddeus.mixins.json but not in include.txt: ' + lost.join(', '));
     return zip([['META-INF/MANIFEST.MF', Buffer.from('Manifest-Version: 1.0\r\n\r\n')], ...e]);
   }
   const mods = path.join(root, 'run/mods');

@@ -1,0 +1,16 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "ring",
+   "texture": "combat_sigil",
+   "y": 0.05,
+   "size": 1.8,
+   "size_end": 1.2,
+   "spin": 8,
+   "duration": 12,
+   "alpha": 0.7,
+   "alpha_end": 0
+  }
+ ]
+}

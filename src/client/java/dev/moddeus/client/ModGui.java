@@ -88,7 +88,7 @@ public final class ModGui {
 		}
 
 		@Override public boolean mouseClicked(MouseButtonEvent e, boolean dbl) {
-			ui.clickX = (int) e.x(); ui.clickY = (int) e.y(); ui.clickButton = e.button(); ui.clicked = true; ui.down = true;
+			ui.clickX = (int) e.x(); ui.clickY = (int) e.y(); ui.clickButton = e.button(); ui.clicked = true; ui.down = true; // 26.3 = SDL numbers: left 1, right 3 (NOT GLFW 0/1: left clicks did nothing and fired rightClick)
 			return true;
 		}
 
@@ -176,20 +176,20 @@ public final class ModGui {
 
 		/** Clicked inside this box this frame (left button). Consumes the click. */
 		public boolean click(int x, int y, int bw, int bh) {
-			if (!clicked || clickButton != 0 || clickX < x || clickY < y || clickX >= x + bw || clickY >= y + bh) return false;
+			if (!clicked || clickButton != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || clickX < x || clickY < y || clickX >= x + bw || clickY >= y + bh) return false;
 			clicked = false;
 			return true;
 		}
 
 		public boolean rightClick(int x, int y, int bw, int bh) {
-			if (!clicked || clickButton != 1 || clickX < x || clickY < y || clickX >= x + bw || clickY >= y + bh) return false;
+			if (!clicked || clickButton != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT || clickX < x || clickY < y || clickX >= x + bw || clickY >= y + bh) return false;
 			clicked = false;
 			return true;
 		}
 
 		public boolean mouseDown() { return down; }
 
-		/** A key pressed this frame (GLFW code: 65 = A, 32 = space, 257 = enter, 262/263 = right/left). */
+		/** A key pressed this frame. 26.3 = SDL scancodes: pass InputConstants.KEY_* (KEY_RETURN, KEY_SPACE, KEY_A...), never GLFW numbers. */
 		public boolean key(int glfw) { return keys.contains(glfw); }
 
 		/** Characters typed this frame (for your own text fields). */
@@ -388,7 +388,7 @@ public final class ModGui {
 
 		/** Horizontal slider 0..1; drag to change; returns the new value. */
 		public float slider(String id, int x, int y, int bw, float value, int accent) {
-			if (clicked && clickButton == 0 && hover(x - 3, y - 4, bw + 6, 12)) { hot = id; clicked = false; }
+			if (clicked && clickButton == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && hover(x - 3, y - 4, bw + 6, 12)) { hot = id; clicked = false; }
 			if (released && id.equals(hot)) hot = null;
 			if (id.equals(hot)) value = Math.max(0, Math.min(1, (mx - x) / (float) bw));
 			round(x, y, bw, 4, 2, 0xFF2A2A30, 0);

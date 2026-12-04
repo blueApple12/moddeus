@@ -5,7 +5,7 @@
 //        -> <set>_sword ... with tool tags (enchanting table + anvil), repair tag, standard recipes; hammer/excavator mine 3x3
 //   (armor) mc armor <set> --material iron ... [--defense "3,8,6,3" (helmet,chest,legs,boots)] [--toughness 2] [--knockback 0.1] [--enchant 15]
 //        [--durability 33 (x vanilla per-piece base)] [--of <ingredient> (repair + recipes)] [--equip-sound <id>]
-//   worn <item> --part "head: x1 y1 z1 x2 y2 z2 [key] [glow] [rz=..] [spin=..] [bob=..]; ..." [--part "arms|body|legs|boots: ..."] --colors "horn=#hex,.."   custom 3D armor model
+//   worn <item> --part "head: x1 y1 z1 x2 y2 z2 [key] [glow] [rz=..] [spin=..] [bob=..]; ..." [--part "arms|body|legs|boots: ..."] --colors "horn=#hex,.." [--suit]   custom 3D armor model (--suit: no vanilla armor layer; all 4 suit pieces worn = the body is hidden, the suit IS the body)
 //   glider <id> [--durability 432] [--of minecraft:phantom_membrane]        elytra-like wings (draw: pixels wings <id>, template entity/equipment/wings/elytra)
 //   totem <id> [--effects "regeneration:45:1,absorption:5:1,fire_resistance:40"] [--keep-effects] [--teleport 16] [--sound <id>]   death protection
 //   book <id> --title ".." [--author ..] --page ".." [--page ..]...          readable written book / scroll / journal (right-click)
@@ -221,6 +221,7 @@ async function worn(item) {
   const ns = c.namespace || 'moddeus', texRel = 'textures/entity/equipment/parts/' + item + '.png'; // per-mod namespace (content "namespace")
   pngWrite(path.join(A, '..', ns, texRel), tw, th, img);
   c.worn = parts.map(({ key, ...p }) => ({ ...p, tex: ns + ':' + texRel, tw, th }));
+  if (opt.suit) c.suit = true; else if (opt['no-suit']) delete c.suit; // suit: no vanilla armor layer; a full suit hides the body (client/PlayerSkins)
   c.files = [...new Set([...(c.files || []).filter(x => !/_worn_/.test(x)), 'assets/' + ns + '/' + texRel])];
   writeJson(f, c);
   console.log('worn 3D model on ' + NSP + item + ': ' + parts.length + ' cubes (' + parts.filter(p => p.glow).length + ' glowing), sheet ' + tw + 'x' + th + ' -> assets/' + ns + '/' + texRel + '\n  (repaint the sheet if you like: same UV layout until the cubes change; check 3rd person: wear it, F5, sneak, swim)');

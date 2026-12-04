@@ -1,0 +1,13 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "billboard",
+   "texture": "combat_star",
+   "size": 1,
+   "size_end": 0,
+   "spin": 40,
+   "duration": 4
+  }
+ ]
+}

@@ -84,6 +84,13 @@ public final class SourceBuild {
 			Path cls = out(side(e.getKey())).resolve(rel(e.getKey()) + ".class");
 			try { if (Files.exists(cls) && Files.getLastModifiedTime(cls).toMillis() >= e.getValue()) srcStamps.put(e.getKey(), e.getValue()); } catch (Exception ignored) {}
 		}
+		// Gradle (game closed) skips InputCheck: re-check everything once at start; bad files count as changed, so the next build holds + reports them
+		JsonArray lint = new JsonArray();
+		if (!InputCheck.check(new ArrayList<>(srcStamps.keySet()), proj(), lint)) for (var l : lint) {
+			String s = l.getAsString();
+			srcStamps.remove(proj().resolve(s.substring(0, s.indexOf(':'))).toAbsolutePath().normalize());
+			dev.moddeus.Moddeus.LOG.warn("Input check: {}", s);
+		}
 		resStamps = new HashMap<>();
 		for (var e : list(resSrc(), null).entrySet()) {
 			Path d = resOut().resolve(resSrc().relativize(e.getKey()).toString());
@@ -297,6 +304,7 @@ public final class SourceBuild {
 
 	/** In-memory compile; null on errors (filled into errs). */
 	static Map<String, byte[]> compile(List<Path> sources, JsonArray errs, Map<String, Path> origin) throws Exception {
+		if (!InputCheck.check(sources, proj(), errs)) return null; // pre-26.3 input numbers: held like a compile error (InputCheck)
 		JavaCompiler javac = FastRun.compiler();
 		DiagnosticCollector<JavaFileObject> diags = new DiagnosticCollector<>();
 		if (fileManager == null || fileManagerOf != javac) { fileManager = javac.getStandardFileManager(null, null, java.nio.charset.StandardCharsets.UTF_8); fileManagerOf = javac; }
@@ -316,21 +324,31 @@ public final class SourceBuild {
 		List<String> opts = new ArrayList<>(FastRun.options(cp, true));
 		int ci = opts.indexOf("-classpath");
 		if (ci >= 0) { opts.remove(ci + 1); opts.remove(ci); }
-		long tc = System.nanoTime();
-		boolean ok = javac.getTask(null, fm, diags, opts, null, std.getJavaFileObjectsFromPaths(sources)).call();
-		compileNs += System.nanoTime() - tc;
-		if (!ok) {
-			for (Diagnostic<? extends JavaFileObject> d : diags.getDiagnostics()) {
-				if (d.getKind() != Diagnostic.Kind.ERROR) continue;
-				String f = d.getSource() == null ? "?" : proj().relativize(Path.of(d.getSource().toUri())).toString().replace('\\', '/');
-				errs.add(f + ":" + d.getLineNumber() + ": error: " + d.getMessage(null));
-				if (errs.size() >= 30) break;
+		Path work = FastRun.ecj() ? EcjOutput.to(std, "ccbuild") : null; // ECJ can't resolve mod jars through the wrapper
+		try {
+			long tc = System.nanoTime();
+			boolean ok = javac.getTask(null, work != null ? std : fm, diags, opts, null, std.getJavaFileObjectsFromPaths(sources)).call();
+			compileNs += System.nanoTime() - tc;
+			if (!ok) {
+				for (Diagnostic<? extends JavaFileObject> d : diags.getDiagnostics()) {
+					if (d.getKind() != Diagnostic.Kind.ERROR) continue;
+					String f = d.getSource() == null ? "?" : proj().relativize(Path.of(d.getSource().toUri())).toString().replace('\\', '/');
+					errs.add(f + ":" + d.getLineNumber() + ": error: " + d.getMessage(null));
+					if (errs.size() >= 30) break;
+				}
+				return null;
 			}
-			return null;
+			Map<String, byte[]> m = new HashMap<>();
+			out.forEach((k, v) -> m.put(k, v.toByteArray()));
+			if (work != null) for (var e : EcjOutput.read(work).entrySet()) {
+				m.put(e.getKey(), e.getValue());
+				Path s = EcjOutput.source(e.getKey(), sources);
+				if (s != null) origin.put(e.getKey(), s.toAbsolutePath().normalize());
+			}
+			return m;
+		} finally {
+			EcjOutput.delete(work);
 		}
-		Map<String, byte[]> m = new HashMap<>();
-		out.forEach((k, v) -> m.put(k, v.toByteArray()));
-		return m;
 	}
 
 	/** Named (not anonymous): a new anonymous class renumbers Foo$1.. and the swap fails ("attempted to change superclass"). */

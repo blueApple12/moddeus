@@ -1,0 +1,23 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:block.portal.ambient",
+   "pitch": 2,
+   "volume": 0.2
+  },
+  {
+   "type": "ring",
+   "texture": "combat_swirl",
+   "frames": 4,
+   "y": 0.08,
+   "size": 5,
+   "size_end": 1,
+   "spin": -10,
+   "duration": 20,
+   "alpha": 0.7,
+   "alpha_end": 0
+  }
+ ]
+}

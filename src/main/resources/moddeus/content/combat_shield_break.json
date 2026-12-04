@@ -1,0 +1,25 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:block.glass.break",
+   "pitch": 0.8,
+   "volume": 1
+  },
+  {
+   "type": "shards",
+   "texture": "combat_shieldtex",
+   "count": 14,
+   "piece": 0.45,
+   "piece_end": 0,
+   "duration": 16
+  },
+  {
+   "type": "flash",
+   "color": "#a0c8ff",
+   "alpha": 0.2,
+   "duration": 4
+  }
+ ]
+}

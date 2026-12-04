@@ -1,0 +1,46 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:entity.generic.explode",
+   "pitch": 0.7,
+   "volume": 0.9
+  },
+  {
+   "type": "shake",
+   "size": 2,
+   "duration": 10
+  },
+  {
+   "type": "ring",
+   "texture": "combat_shock",
+   "y": 0.1,
+   "size": 1,
+   "size_end": 8,
+   "duration": 12,
+   "alpha_end": 0,
+   "ease": "out"
+  },
+  {
+   "type": "ring",
+   "texture": "combat_crack",
+   "y": 0.03,
+   "size": 4,
+   "duration": 30,
+   "alpha_end": 0
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_smoke",
+   "frames": 4,
+   "y": 0.6,
+   "size": 2,
+   "size_end": 5,
+   "duration": 18,
+   "alpha": 0.8,
+   "alpha_end": 0,
+   "blend": "alpha"
+  }
+ ]
+}

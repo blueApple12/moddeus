@@ -1,0 +1,26 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "billboard",
+   "texture": "combat_spark",
+   "y": 1,
+   "size": 1.4,
+   "size_end": 0.3,
+   "spin": 30,
+   "duration": 6
+  },
+  {
+   "type": "flash",
+   "color": "#d0e8ff",
+   "alpha": 0.12,
+   "duration": 2
+  },
+  {
+   "type": "sound",
+   "sound": "minecraft:entity.lightning_bolt.impact",
+   "pitch": 1.9,
+   "volume": 0.35
+  }
+ ]
+}

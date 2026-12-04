@@ -1,0 +1,33 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:entity.illusioner.mirror_move",
+   "pitch": 1,
+   "volume": 0.9
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_smoke",
+   "frames": 4,
+   "y": 1,
+   "size": 1.2,
+   "size_end": 3,
+   "duration": 14,
+   "alpha": 0.8,
+   "alpha_end": 0,
+   "blend": "alpha"
+  },
+  {
+   "type": "pillar",
+   "texture": "combat_swirl",
+   "frames": 4,
+   "size": 0.8,
+   "height": 2,
+   "planes": 3,
+   "duration": 10,
+   "alpha_end": 0
+  }
+ ]
+}

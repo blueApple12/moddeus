@@ -10,6 +10,7 @@
 import http from 'node:http';
 import readline from 'node:readline';
 import * as Projects from '../projects.mjs';
+import { trustKey, answerTrust } from './trust.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,7 +23,9 @@ import { WebSocketServer } from 'ws';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const DIR = path.join(ROOT, 'run/moddeus');
-const PORT = Number(process.env.MODDEUS_PORT || 47821);
+// Preferred port only: a bridge of ANOTHER workspace (dev project vs the jar's ~/Moddeus, two launcher instances) may own it,
+// and exiting on EADDRINUSE left the jar's game "Offline" forever. The real port is whatever we got (bridge.json).
+let PORT = Number(process.env.MODDEUS_PORT || 47821);
 const TOKEN = crypto.randomBytes(16).toString('hex');
 const TRANSCRIPTS = path.join(os.homedir(), '.claude/projects', ROOT.replace(/[^A-Za-z0-9]/g, '-'));
 fs.mkdirSync(path.join(DIR, 'hooks'), { recursive: true });
@@ -121,13 +124,16 @@ const COLS = 140, ROWS = 45;
 let keySeq = 0;
 
 // New chats default to Opus 5.5, high effort, auto mode (the player's choice); each chat remembers its own.
+// New chats start in the permission mode the player last picked (header Mode pill), not always auto. Fresh install: auto.
+const MODE_FILE = path.join(DIR, 'chat-mode.json');
+function lastMode() { try { return JSON.parse(fs.readFileSync(MODE_FILE, 'utf8')).mode || 'auto'; } catch { return 'auto'; } }
 function makeSession({ sessionId = null, fork = false, mirror = false, title = '', model = null, effort = null, ultracode = false, mode = null, voice = false, project = null, brain = false, quick = false, modEffort = null } = {}) {
   const key = 's' + Date.now().toString(36) + (++keySeq);
   const s = {
     key, fork, proc: null, seq: 0, dirty: true, screenDirty: false,
     term: new xterm.Terminal({ cols: COLS, rows: ROWS, allowProposedApi: true, scrollback: 2000 }),
     pending: new Map(), byMsg: new Map(), tools: new Map(),
-    st: { key, title: title || 'New chat', status: 'paused', sessionId, mirror, model: model ?? 'claude-opus-5-5', modelLabel: null, effort: effort ?? 'high', ultracode, mode: mode ?? 'auto', notice: '', items: [], voice: voice || undefined, project: project ?? undefined, brain: brain || undefined, quick: quick || undefined, modEffort: voice ? undefined : modEffort ?? 'quality' },
+    st: { key, title: title || 'New chat', status: 'paused', sessionId, mirror, model: model ?? 'claude-opus-5-5', modelLabel: null, effort: effort ?? 'high', ultracode, mode: mode ?? lastMode(), notice: '', items: [], voice: voice || undefined, project: project ?? undefined, brain: brain || undefined, quick: quick || undefined, modEffort: voice ? undefined : modEffort ?? 'quality' },
   };
   sessions.set(key, s);
   s.origin = sessionId;
@@ -194,13 +200,25 @@ function hookSettings(s) {
   // Main chats: remind Claude of the project's own tools (vfx, physics, 3D models...) on every prompt. Not the voice chat (speed).
   if (!s.st.voice) hooks.UserPromptSubmit[0].hooks.push({ type: 'command', command: 'node "' + path.join(ROOT, 'tools', 'toolbox.mjs').replace(/\\/g, '/') + '"', timeout: 5 });
   const f = path.join(DIR, 'hooks', s.key + '.json');
+  const conf = { hooks };
+  const allow = hookUrlAllowlist();
+  if (allow) conf.allowedHttpHookUrls = allow;
   // Voice chat only: Claude Code's own dictation (tap mode), so the player's normal terminal settings stay untouched.
-  fs.writeFileSync(f, JSON.stringify(s.st.voice ? { hooks, voice: { enabled: true, mode: 'tap' } } : { hooks }, null, 2));
+  if (s.st.voice) conf.voice = { enabled: true, mode: 'tap' };
+  fs.writeFileSync(f, JSON.stringify(conf, null, 2));
   return f;
+}
+// An allowedHttpHookUrls list anywhere (LifeOS puts one in ~/.claude/settings.json) blocked every bridge hook: chats ran but
+// the game saw no prompts, replies or tools ("can't send anything"). Then each chat's own settings add the bridge's URL.
+// No list anywhere = leave it unset: setting one would block the user's other http hooks.
+function hookUrlAllowlist() {
+  const lists = [path.join(os.homedir(), '.claude/settings.json'), path.join(ROOT, '.claude/settings.json'), path.join(ROOT, '.claude/settings.local.json')]
+    .map(f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')).allowedHttpHookUrls; } catch { return undefined; } }).filter(Array.isArray);
+  return lists.length ? [...new Set([`http://127.0.0.1:${PORT}/hook/*`, ...lists.flat()])] : null;
 }
 
 function start(s) {
-  if (s.proc) return;
+  if (!s || s.proc) return; // fresh workspace (jar install): no chats yet; crashing here skipped the voice helper + scheduler
   if (s.st.mirror) {
     if (s.follow) return;
     const f = path.join(TRANSCRIPTS, s.st.sessionId + '.jsonl');
@@ -241,18 +259,45 @@ function start(s) {
   s.proc = p;
   p.onData(d => { s.term.write(d); s.screenDirty = true; });
   p.onExit(({ exitCode }) => {
-    log('claude exited', s.key, exitCode, '|', screenText(s).filter(l => l.trim()).slice(-6).join(' / ').replace(/\s+/g, ' ').slice(0, 600));
+    const tail = screenText(s).filter(l => l.trim()).slice(-6).join(' / ').replace(/\s+/g, ' ').slice(0, 600);
+    log('claude exited', s.key, exitCode, '|', tail);
     if (s.proc !== p) return;
     s.proc = null;
+    // Made in Code Mode, which ~/.claude/settings.json now turns off (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0, any settings file wins,
+    // so a flag can't turn it back on): it can never resume and every message was lost. Continue in a fresh conversation.
+    if (/started in Code Mode/i.test(tail) && s.st.sessionId) {
+      s.st.sessionId = null; s.fork = s.forkPending = false;
+      push(s, { kind: 'system', text: 'This chat was made in Code Mode and can\'t be resumed, so it continues as a fresh conversation (history above is for you only).' });
+      persist(); start(s); return;
+    }
     s.st.status = 'stopped';
-    s.st.notice = 'Claude Code exited (' + exitCode + '). Send a message to restart.';
+    // the reason in the chat itself: "exited (1)" alone hid the untrusted-folder quit from the player for days
+    s.st.notice = 'Claude Code exited (' + exitCode + ')' + (tail ? ': ' + tail.slice(-240) : '') + '. Send a message to restart.';
     touch(s);
   });
-  setTimeout(() => { if (s.st.status === 'starting') { s.st.status = 'idle'; s.st.notice = ''; touch(s); } }, 6000);
+  const gen = s.startGen = (s.startGen || 0) + 1; // a quick re-start (Code Mode chat) must not be marked idle by the first start's timer
+  // stays "starting" while the folder-trust prompt shows: a message typed into it would answer it (ready() waits on this)
+  const idle = () => { if (s.startGen !== gen || s.st.status !== 'starting') return; if (trustKey(screenText(s))) return setTimeout(idle, 300);
+    s.st.status = 'idle'; s.st.notice = ''; touch(s); };
+  setTimeout(idle, 6000);
   touch(s);
 }
 
 function kill(s) { const p = s.proc; s.proc = null; try { p?.kill(); } catch {} }
+
+/** The player quit Minecraft (client/QuitHook): every Claude stops (whole process trees: MCP servers too), the voice too, the bridge exits.
+ *  sessions.json is kept, so the next launch resumes the same chats. */
+function shutdown(why) {
+  log('shutdown:', why);
+  ttsStop();
+  for (const s of sessions.values()) {
+    const p = s.proc; s.proc = null;
+    if (!p) continue;
+    try { if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); else p.kill(); } catch {}
+  }
+  try { TTS.proc?.kill(); } catch {}
+  process.exit(0);
+}
 
 const write = (s, data) => s.proc?.write(data);
 // Typed raw, not bracketed-paste: Claude Code wraps pastes in <pasted_content> and treats them as untrusted. LF = newline in the prompt.
@@ -273,7 +318,7 @@ function screenText(s) {
 function terminalDialog(s) {
   const tail = screenText(s).filter(l => l.trim()).slice(-25);
   const at = tail.findLastIndex(l => /do you want to|would you like to/i.test(l));
-  const dlg = at >= 0 && tail.slice(at).some(l => /❯\s*1\.\s*yes/i.test(l));
+  const dlg = at >= 0 && tail.slice(at).some(l => /[❯>]\s*1\.\s*yes/i.test(l)); // > = no-Unicode console (jar bridge)
   const hasCard = s.st.items.some(i => i.kind === 'permission' && i.state === 'pending' && !i.terminal);
   if (dlg && !hasCard && !s.termCard) {
     s.dlgSince ??= Date.now();
@@ -343,6 +388,8 @@ async function onHook(s, ev, b) {
       break;
     case 'UserPromptSubmit': {
       const text = stripCtx(b.prompt);
+      // mc test hooks: proves a real Claude Code reaches the bridge; blocked here, so it never reaches the model (no tokens)
+      if (text === 'moddeus-hook-selftest') { st.hookOk = true; return { decision: 'block', reason: 'Moddeus hook self-test' }; }
       push(s, { kind: 'user', text });
       if (st.title === 'New chat' && text && !text.startsWith('/')) { st.title = text.replace(/\s+/g, ' ').slice(0, 60); persist(); metaDirty = true; }
       st.status = 'busy'; st.notice = '';
@@ -431,15 +478,46 @@ function inputLine(s) {
 }
 // ---------- TTS: read Claude's replies aloud (voice chat + main chats) ----------
 // Local neural voice (Kokoro-82M, tools/bridge/tts.py, kept loaded: first words in ~0.5 s, no internet, free).
-// Settings: run/moddeus/tts.json {"enabled": true, "voice": "af_heart", "speed": 1.1, "max": 500}
+// Settings: run/moddeus/tts.json {"enabled": true, "volume": 1, "voice": "af_heart", "speed": 1.1, "max": 500}
 // Voices: af_heart af_bella am_michael am_fenrir bf_emma bm_george ... Pressing G cuts speech off.
+// Mute/volume: the K screen's "Voice" pill (client/ui/VoicePill) -> cmd tts; the game applies the volume (client/TtsPlayer).
 const TTS = { py: [path.join(os.homedir(), 'AppData/Local/Programs/Python/Python314/python.exe')].find(p => fs.existsSync(p)) || 'python', proc: null };
 function ttsConf() {
-  const d = { enabled: true, voice: 'af_heart', speed: 1.1, max: 500 };
+  const d = { enabled: true, volume: 1, voice: 'af_heart', speed: 1.1, max: 500 };
   try { return { ...d, ...JSON.parse(fs.readFileSync(path.join(DIR, 'tts.json'), 'utf8')) }; } catch { return d; }
+}
+function ttsSet(m) {
+  const c = ttsConf();
+  if (m.enabled !== undefined) c.enabled = m.enabled === true || m.enabled === 'true';
+  if (m.volume !== undefined && Number.isFinite(+m.volume)) c.volume = Math.max(0, Math.min(1, +m.volume));
+  fs.writeFileSync(path.join(DIR, 'tts.json'), JSON.stringify(c, null, 2));
+  if (!c.enabled) ttsStop(); // mute cuts off what is being said now
+  meta.tts = { enabled: c.enabled, volume: c.volume };
+  metaDirty = true;
+}
+// Kokoro model files: a jar install (~/Moddeus) has none, and tts.py died on "Voices file not found". Fetched once.
+const TTS_DIR = path.join(ROOT, '.tools', 'tts');
+const TTS_URL = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/';
+const TTS_FILES = ['kokoro-v1.0.onnx', 'voices-v1.0.bin'];
+let ttsFetch = null;
+async function ttsModels() {
+  fs.mkdirSync(TTS_DIR, { recursive: true });
+  for (const f of TTS_FILES) {
+    const out = path.join(TTS_DIR, f);
+    if (fs.existsSync(out)) continue;
+    log('tts: downloading', f);
+    const r = await fetch(TTS_URL + f);
+    if (!r.ok) throw new Error(f + ' HTTP ' + r.status);
+    fs.writeFileSync(out + '.part', Buffer.from(await r.arrayBuffer()));
+    fs.renameSync(out + '.part', out);
+  }
 }
 function ttsDaemon() {
   if (TTS.proc && TTS.proc.exitCode === null) return TTS.proc;
+  if (!TTS_FILES.every(f => fs.existsSync(path.join(TTS_DIR, f)))) {
+    ttsFetch ??= ttsModels().then(() => ttsDaemon(), e => log('tts download failed', e.message)).finally(() => { ttsFetch = null; });
+    return null; // speaks once the files are in
+  }
   TTS.proc = spawn(TTS.py, [path.join(ROOT, 'tools', 'bridge', 'tts.py')], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
   // envelope lines -> game: the orb grows/shrinks with the voice
   readline.createInterface({ input: TTS.proc.stdout }).on('line', l => {
@@ -466,7 +544,7 @@ function speak(s) {
   it.spoken = true;
   const text = speakable(it.text, s.st.voice ? 200 : c.max);
   if (!text || text === '?') return;
-  try { ttsDaemon().stdin.write(JSON.stringify({ text, voice: c.voice, speed: c.speed }) + '\n'); } catch (e) { log('tts error ' + e.message); }
+  try { ttsDaemon()?.stdin.write(JSON.stringify({ text, voice: c.voice, speed: c.speed }) + '\n'); } catch (e) { log('tts error ' + e.message); }
 }
 
 // ---------- voice (hold G in game) ----------
@@ -537,6 +615,9 @@ function schedule() {
 }
 setInterval(() => {
   for (const s of sessions.values()) {
+    // folder-trust prompt of an untrusted workspace (fresh jar install): answered yes, tools/bridge/trust.mjs.
+    // Only while starting (it shows only at startup; start() keeps "starting" while it is up): never keys into a live chat.
+    if (s.proc && s.st.status === 'starting') answerTrust(s.trust ??= {}, screenText(s), k => { write(s, k); log('trust prompt', s.key, k === '\r' ? 'yes' : 'move'); });
     if (!s.screenDirty) continue;
     s.screenDirty = false;
     const before = s.st.mode + s.st.modelLabel;
@@ -577,6 +658,8 @@ async function onCommand(ws, m) {
     case 'skills': scanSkills(); metaDirty = true; break;
     case 'recent': scanRecent(); metaDirty = true; break;
     case 'voice': await voice(!!m.on); break;
+    case 'tts': ttsSet(m); break;
+    case 'quit': setTimeout(() => shutdown('game quit'), 50); break; // answer the game's request first
     case 'forward': { // voice helper hands a request on: to the mod it is about, a new mod project, or the last main chat
       const list = Projects.projects(ROOT);
       const p = m.newProject ? null : (m.project ? list.find(x => x.id === m.project || x.name.toLowerCase() === String(m.project).toLowerCase()) : null) ?? (m.smart ? null : Projects.match(list, m.text));
@@ -626,7 +709,9 @@ async function sessionCommand(s, m) {
     case 'mod-effort': s.st.modEffort = m.value; persist(); break;
     case 'effort': s.st.effort = m.value; persist(); await ready(s); await slash(s, '/effort ' + m.value); break;
     case 'ultracode': s.st.ultracode = !!m.on; persist(); await ready(s); await slash(s, m.on ? '/effort ultracode' : '/effort ultracode off'); break;
-    case 'mode': await ready(s); await setMode(s, m.value); break;
+    case 'mode':
+      if (!s.st.voice) try { fs.writeFileSync(MODE_FILE, JSON.stringify({ mode: m.value })); } catch {} // the hands-free Voice helper stays auto
+      await ready(s); await setMode(s, m.value); break;
     case 'interrupt': { // one Esc. Claude Code fires no Stop hook on an interrupt, so the bridge marks it idle itself; Esc twice opens its Rewind dialog
       if (!s || !['busy', 'waiting'].includes(s.st.status) || Date.now() - (s.lastEsc || 0) < 1500) break;
       s.lastEsc = Date.now(); write(s, '\x1b');
@@ -694,11 +779,29 @@ wss.on('connection', ws => {
   });
 });
 
-server.on('error', e => { if (e.code === 'EADDRINUSE') { log('another bridge already owns port', PORT); process.exit(0); } throw e; });
-server.listen(PORT, '127.0.0.1', () => {
+// One bridge per workspace: a live one listed in OUR bridge.json wins; any other owner of the port just means "pick another".
+const alive = await (async () => {
+  try {
+    const b = JSON.parse(fs.readFileSync(path.join(DIR, 'bridge.json'), 'utf8'));
+    if (!b.pid || b.pid === process.pid) return false;
+    process.kill(b.pid, 0); // throws if that pid is gone
+    const r = await fetch(`http://127.0.0.1:${b.port}/state?t=${b.token}`, { signal: AbortSignal.timeout(1500) });
+    return r.ok;
+  } catch { return false; }
+})();
+if (alive) { log('bridge already running for', ROOT); process.exit(0); }
+server.on('error', e => {
+  if (e.code === 'EADDRINUSE' && PORT !== 0) { log('port', PORT, 'taken by another app/workspace, using a free one'); PORT = 0; server.listen(0, '127.0.0.1'); return; }
+  throw e;
+});
+server.listen(PORT, '127.0.0.1');
+server.on('listening', () => {
+  PORT = server.address().port;
   fs.writeFileSync(path.join(DIR, 'bridge.json'), JSON.stringify({ port: PORT, token: TOKEN, pid: process.pid }), { mode: 0o600 }); // token = code execution: owner-only
   try { fs.chmodSync(path.join(DIR, 'bridge.json'), 0o600); } catch {}
-  if (ttsConf().enabled) ttsDaemon(); // warm: model load ~2 s
+  const tc = ttsConf();
+  meta.tts = { enabled: tc.enabled, volume: tc.volume };
+  if (tc.enabled) ttsDaemon(); // warm: model load ~2 s
   log('bridge up on', PORT, 'claude =', claudeExe);
   scanSkills();
   let saved = [];

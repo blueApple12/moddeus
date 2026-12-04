@@ -1,0 +1,19 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:block.tripwire.click_on",
+   "pitch": 1.6,
+   "volume": 0.5
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_ember",
+   "y": 0.2,
+   "size": 0.5,
+   "size_end": 0.1,
+   "duration": 8
+  }
+ ]
+}

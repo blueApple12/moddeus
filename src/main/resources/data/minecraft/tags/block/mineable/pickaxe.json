@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "natural_disasters:disaster_siren",
+    "natural_disasters:meteorite",
+    "superpowers:meteor_core"
+  ]
+}

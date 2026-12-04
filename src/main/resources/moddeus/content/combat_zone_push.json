@@ -1,0 +1,15 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "ring",
+   "texture": "combat_shock",
+   "y": 0.08,
+   "size": 1,
+   "size_end": 5,
+   "duration": 20,
+   "alpha": 0.7,
+   "alpha_end": 0
+  }
+ ]
+}

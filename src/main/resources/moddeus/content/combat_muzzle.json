@@ -1,0 +1,19 @@
+{
+ "type": "vfx",
+ "layers": [
+  {
+   "type": "sound",
+   "sound": "minecraft:block.dispenser.launch",
+   "pitch": 1.7,
+   "volume": 0.5
+  },
+  {
+   "type": "billboard",
+   "texture": "combat_flare",
+   "size": 0.8,
+   "size_end": 0,
+   "spin": 20,
+   "duration": 3
+  }
+ ]
+}
