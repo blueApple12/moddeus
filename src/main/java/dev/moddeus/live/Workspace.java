@@ -86,7 +86,8 @@ public final class Workspace {
 				long crc = crc(b);
 				man.append(e.getName()).append('\t').append(crc).append('\n');
 				Long was = shipped.get(e.getName());
-				if (was != null && Files.exists(out) && crc(Files.readAllBytes(out)) != was) { // a chat edited it
+				long cur = was != null && Files.exists(out) ? crc(Files.readAllBytes(out)) : -1;
+				if (was != null && cur != -1 && cur != was && cur != crc) { // a chat edited it (already equal to the new file = no conflict)
 					if (crc == was) { kept.add(e.getName()); continue; } // this update didn't touch it: their version stays
 					Files.copy(out, out.resolveSibling(out.getFileName() + ".local"), StandardCopyOption.REPLACE_EXISTING);
 					saved.add(e.getName());

@@ -57,7 +57,7 @@ public final class BuildSplit {
 				if (out.contains(f)) continue;
 				Pattern me = word(f);
 				// only DEPENDENTS (f uses a held file). Following the other direction too pulled in shared hubs a broken file
-				// uses (Superpowers.java), then everything using the hub: with ~15 agents mid-edit one mod never went live.
+				// uses (the mod's hub class), then everything using the hub: with ~15 agents mid-edit one mod never went live.
 				for (Path h : out) if (word(h).matcher(text.get(f)).find()) { out.add(f); grew = true; break; }
 			}
 		}

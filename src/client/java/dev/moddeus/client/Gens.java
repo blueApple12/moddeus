@@ -195,7 +195,7 @@ public final class Gens {
 		Set<String> seen = new HashSet<>();
 		for (String n : orig.keySet()) topo(n, supers, seen, order);
 		// retry in passes: a class whose supertype is not defined yet waits for the next pass (startup once aborted the whole
-		// Superpowers mod with NoClassDefFoundError SuperpowersVillainKit__g1$Fight)
+		// a whole mod with NoClassDefFoundError <Mod>Kit__g1$Fight)
 		List<String> todo = new ArrayList<>(order);
 		Throwable lastErr = null;
 		for (int pass = 0; pass < 64 && !todo.isEmpty(); pass++) {

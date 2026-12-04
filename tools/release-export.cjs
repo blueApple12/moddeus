@@ -11,10 +11,12 @@ let projects=[];try{projects=JSON.parse(fs.readFileSync(path.join(SRC,'run/modde
 const mods=projects.map(p=>{try{return owned(SRC,p.id)}catch(e){console.error('owned',p.id,e.message);process.exit(1)}});
 const modFiles=new Set(mods.flatMap(o=>o.disk.map(f=>path.relative(SRC,f).replace(/\\/g,'/'))));
 const modKey=k=>mods.some(o=>o.key(k));
-// + anything else named after a mod (stray SuperpowersX.java at the root, docs/superpowers/ design notes)
+// + anything else named after a mod (stray SuperpowersX.java at the root, docs/superpowers/ design notes).
+// docs/ and root-level .java are never core: once a mod is deleted its name leaves projects.json and its leftovers there leaked.
+const NEVER_CORE=/^docs\/|^[^/]+\.java$/;
 const modName=new RegExp('(^|/)('+projects.flatMap((p,i)=>[p.id,mods[i].ns]).filter(Boolean).join('|')+')','i');
 const IP=/symbiote|infinity|gauntlet|venom|carnage|creative_?flight|thanos|spider|bugle/i;
-const SKIP=f=>modFiles.has(f)||(projects.length&&modName.test(f))||IP.test(f)||/^packs\//.test(f)||/^\.agents\//.test(f)||/^\.claude\/skills\/(create-game-vfx|game-vfx|pixel-art)(\/|$)/.test(f)||f==='skills-lock.json';
+const SKIP=f=>modFiles.has(f)||NEVER_CORE.test(f)||(projects.length&&modName.test(f))||IP.test(f)||/^packs\//.test(f)||/^\.agents\//.test(f)||/^\.claude\/skills\/(create-game-vfx|game-vfx|pixel-art)(\/|$)/.test(f)||f==='skills-lock.json';
 const DOC=/\.(md|java|mjs)$/;
 let n=0,skipped=0;
 for(const f of files){if(SKIP(f)){skipped++;continue}const s=path.join(SRC,f);let st;try{st=fs.lstatSync(s)}catch{continue}if(!st.isFile())continue;const d=path.join(DST,f);fs.mkdirSync(path.dirname(d),{recursive:true});

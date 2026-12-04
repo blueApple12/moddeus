@@ -191,6 +191,11 @@ function loadHistory(s, id) {
   } catch (e) { log('history', e.message); }
 }
 
+/** Real folders behind run/ that live outside the workspace (jar installs: the launcher instance). */
+function runDirs() {
+  try { const r = fs.realpathSync(path.join(ROOT, 'run')); return path.relative(ROOT, r).startsWith('..') || path.isAbsolute(path.relative(ROOT, r)) ? [r] : []; }
+  catch { return []; }
+}
 function hookSettings(s) {
   const url = ev => `http://127.0.0.1:${PORT}/hook/${ev}?t=${TOKEN}&s=${s.key}`;
   const events = ['SessionStart', 'UserPromptSubmit', 'MessageDisplay', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PermissionRequest',
@@ -205,6 +210,10 @@ function hookSettings(s) {
   if (allow) conf.allowedHttpHookUrls = allow;
   // Voice chat only: Claude Code's own dictation (tap mode), so the player's normal terminal settings stay untouched.
   if (s.st.voice) conf.voice = { enabled: true, mode: 'tap' };
+  // Jar installs: <workspace>/run is a junction to the launcher instance, so to Claude Code every write under run/ (research notes,
+  // datapacks, resource packs) was OUTSIDE the project and asked for permission even in auto mode (27 cards in one Iron Man build).
+  const extra = runDirs();
+  if (extra.length) conf.permissions = { additionalDirectories: extra };
   fs.writeFileSync(f, JSON.stringify(conf, null, 2));
   return f;
 }
@@ -232,7 +241,7 @@ function start(s) {
     return;
   }
   // auto mode: Claude approves its own tools, so approval cards only show for what auto mode escalates. Manual (default) shows a card for every write.
-  const args = ['--settings', hookSettings(s), '--permission-mode', s.st.mode || 'auto'];
+  const args = ['--settings', hookSettings(s), '--permission-mode', s.st.voice ? 'auto' : s.st.mode || 'auto']; // the hands-free Voice helper is always auto
   if (s.st.effort && s.st.effort !== 'ultracode') args.push('--effort', s.st.effort);
   if (s.st.sessionId) { args.push('--resume', s.st.sessionId); if (s.fork) args.push('--fork-session'); }
   if (s.st.model) args.push('--model', s.st.model);
@@ -346,7 +355,9 @@ function modeFromScreen(s) {
   if (t.includes('bypass permissions on')) return 'bypassPermissions';
   if (t.includes('auto mode on')) return 'auto';
   if (t.includes('manual mode on')) return 'default';
-  return t.includes('shift+tab') ? s.st.mode : 'default';
+  // no mode line on screen (a startup dialog, a menu): keep the known mode. Reading 'default' here once flipped the Voice
+  // helper to manual for good (respawned with --permission-mode default) while the pill still said auto.
+  return t.includes('? for shortcuts') && !t.includes('shift+tab') ? 'default' : s.st.mode;
 }
 function headerInfo(s) {
   const b = s.term.buffer.active;
