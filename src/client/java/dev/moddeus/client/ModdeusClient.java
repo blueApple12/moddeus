@@ -36,6 +36,7 @@ public class ModdeusClient implements ClientModInitializer {
 		dev.moddeus.client.content.PhysicsMining.hook();
 		Projects.hook();
 		Gens.startAll(); // mod projects load as generations (instant reloads)
+		RegistrySnapshots.check(); // worlds naming removed mods would stop on Fabric's "Missing content detected" screen
 		// a mod's state belongs to one world: off when it closes, fresh generation in the next (Gens.worldClosing)
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(Gens::worldClosing);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(Gens::worldOpened);

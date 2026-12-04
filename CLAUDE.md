@@ -104,6 +104,7 @@ Blocks, items, food, textures and sounds (including from web URLs) take **one co
 ## Jar installs (real launchers)
 - Modrinth/Prism/vanilla run a plain JRE (no javac) and load mods through Knot, not the classpath: in-game compiles use ECJ, and the compile classpath comes from `client/game/ModClassPath` (each mod's file; nested jar-in-jar mods copied once to `<gameDir>/moddeus/cp`).
 - ECJ can't resolve classes from mod jars through a `ForwardingJavaFileManager` (every `game run` and mod build failed: "The import dev.moddeus.live.Quick cannot be resolved"). `client/game/EcjOutput` gives ECJ the plain manager + a temp output dir. Every out-of-game repro passed; only a jcmd attach agent compiling inside the live game showed it.
+- **Launchers get the PUBLIC worktree's jar** (`<worktree>/build/libs`), never this project's `build/libs` jar: it compiles the player's own dev mods (Superpowers, NaturalDisasters) in as core, so they showed up in a Modrinth game but not in its Mods list (0.2.1-0.2.3). Here that jar is named `*-dev-has-player-mods-do-not-install`. Worlds that still name removed mods: `client/RegistrySnapshots` (client start, jar installs too) moves their Fabric registry snapshot to `<game>/moddeus/quarantine` (else "Missing content detected").
 - Test a jar change in a COPY of the launcher instance (own gameDir + `-Dmoddeus.project=<copy ws>`), not only `runClient`. Bump `mod_version` so installs re-extract the workspace.
 
 ## Sharing mods (export / import)

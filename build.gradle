@@ -121,7 +121,12 @@ def runtimeJar = tasks.register('runtimeJar', Jar) {
 		if (lost) throw new GradleException("runtime jar misses listed mixins $lost: add them to src/runtime/include.txt")
 	}
 }
-jar { from(workspaceZip); from(runtimeJar) { into 'META-INF/moddeus' } } // portable exports take the runtime from here
+jar {
+	from(workspaceZip); from(runtimeJar) { into 'META-INF/moddeus' }
+	// the dev project's jar compiles the player's own dev mods in as core (they showed up in a launcher game, not in its Mods list):
+	// never install it; launchers get the public worktree's jar (CLAUDE.md Release)
+	if (file('run/moddeus/projects.json').exists()) archiveClassifier = 'dev-has-player-mods-do-not-install'
+} // portable exports take the runtime from here
 
 processResources {
 	def version = project.version
